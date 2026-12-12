@@ -47,7 +47,16 @@ try {
     $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
     Assert-Rejected 'Promotion requires a successful, completed main build.'
     $build.sourceBranch = 'refs/heads/main'
+    $build.definition.id = 3
     $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
+    Assert-Rejected 'Build metadata does not match the selected pipeline, build, and commit.'
+    $build.definition.id = 2
+    $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
+
+    $manifest.sourceVersion = 'b' * 40
+    $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath
+    Assert-Rejected 'Package manifest does not match the selected application, build, commit, and archive.'
+    $manifest.sourceVersion = $commit
 
     foreach ($eligibility in @($false, 'true')) {
         $manifest.releaseEligible = $eligibility
@@ -59,7 +68,7 @@ try {
     Add-Content -LiteralPath $archivePath -Value 'tampered bytes'
     Assert-Rejected 'Package SHA-256 does not match the manifest.'
 
-    Write-Output 'Release package regression passed: eligible main, PR build, boolean and string eligibility, and altered archive.'
+    Write-Output 'Release package regression passed: eligible main, PR build, wrong pipeline, wrong commit, boolean and string eligibility, and altered archive.'
 }
 finally {
     Remove-Item -LiteralPath $archivePath, $manifestPath, $metadataPath -ErrorAction SilentlyContinue
