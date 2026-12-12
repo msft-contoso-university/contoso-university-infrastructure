@@ -23,7 +23,16 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$build = Get-Content -LiteralPath $BuildMetadataPath -Raw | ConvertFrom-Json -AsHashtable
+$build = Get-Content -LiteralPath $BuildMetadataPath -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+if ($build -isnot [System.Collections.IDictionary] -or
+    $build.id -isnot [long] -or
+    $build.definition -isnot [System.Collections.IDictionary] -or
+    $build.definition.id -isnot [long] -or
+    $build.sourceVersion -isnot [string] -or
+    $build.status -isnot [string] -or $build.result -isnot [string] -or
+    $build.sourceBranch -isnot [string]) {
+    throw 'Build metadata has an invalid shape or field type.'
+}
 if ($build.id -cne $BuildId -or $build.definition.id -cne $PipelineId -or
     $build.sourceVersion -ine $Commit) {
     throw 'Build metadata does not match the selected pipeline, build, and commit.'
@@ -34,7 +43,10 @@ if ($build.status -cne 'completed' -or $build.result -cne 'succeeded' -or
 }
 
 $manifest = Get-Content -LiteralPath (Join-Path $PackageDirectory 'manifest.json') -Raw |
-    ConvertFrom-Json -AsHashtable
+    ConvertFrom-Json -AsHashtable -NoEnumerate
+if ($manifest -isnot [System.Collections.IDictionary]) {
+    throw 'Package manifest must be a JSON object.'
+}
 $archiveName = "$($Application.ToLowerInvariant())-$BuildId.zip"
 if ($manifest.application -isnot [string] -or $manifest.application -ine $Application -or
     $manifest.buildId -isnot [string] -or $manifest.buildId -cne "$BuildId" -or

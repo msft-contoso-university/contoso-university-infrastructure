@@ -43,6 +43,32 @@ try {
         throw "Verifier accepted a fixture that should fail: $ExpectedMessage"
     }
 
+    foreach ($field in @('id', 'sourceVersion', 'status', 'result', 'sourceBranch')) {
+        $original = $build[$field]
+        $build[$field] = @()
+        $build | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadataPath
+        Assert-Rejected 'Build metadata has an invalid shape or field type.'
+        $build[$field] = $original
+    }
+    $build.definition.id = @()
+    $build | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadataPath
+    Assert-Rejected 'Build metadata has an invalid shape or field type.'
+    $build.definition.id = 2
+    $build.definition = @(@{ id = 2 })
+    $build | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadataPath
+    Assert-Rejected 'Build metadata has an invalid shape or field type.'
+    $build.definition = @{ id = 2 }
+    $build.id = '42'
+    $build | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadataPath
+    Assert-Rejected 'Build metadata has an invalid shape or field type.'
+    $build.id = 42
+    ConvertTo-Json -InputObject @($build) -Depth 5 | Set-Content -LiteralPath $metadataPath
+    Assert-Rejected 'Build metadata has an invalid shape or field type.'
+    $build | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadataPath
+    ConvertTo-Json -InputObject @($manifest) -Depth 5 | Set-Content -LiteralPath $manifestPath
+    Assert-Rejected 'Package manifest must be a JSON object.'
+    $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath
+
     $build.sourceBranch = 'refs/pull/2/merge'
     $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
     Assert-Rejected 'Promotion requires a successful, completed main build.'
@@ -68,7 +94,7 @@ try {
     Add-Content -LiteralPath $archivePath -Value 'tampered bytes'
     Assert-Rejected 'Package SHA-256 does not match the manifest.'
 
-    Write-Output 'Release package regression passed: eligible main, PR build, wrong pipeline, wrong commit, boolean and string eligibility, and altered archive.'
+    Write-Output 'Release package regression passed: valid package; malformed metadata and manifest; PR build; wrong pipeline and commit; invalid eligibility; altered archive.'
 }
 finally {
     Remove-Item -LiteralPath $archivePath, $manifestPath, $metadataPath -ErrorAction SilentlyContinue
