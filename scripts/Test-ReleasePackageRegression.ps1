@@ -32,15 +32,17 @@ try {
         throw 'The eligible main fixture did not return the expected provenance.'
     }
 
-    function Assert-Rejected([string] $ExpectedMessage) {
+    function Assert-Rejected([string] $ExpectedMessage, [string] $Fixture = $ExpectedMessage) {
         try {
             $null = & $verifier @parameters
         }
         catch {
-            if ($_.Exception.Message -cne $ExpectedMessage) { throw }
+            if ($_.Exception.Message -cne $ExpectedMessage) {
+                throw "Fixture '$Fixture' failed unexpectedly: $($_.Exception.Message)"
+            }
             return
         }
-        throw "Verifier accepted a fixture that should fail: $ExpectedMessage"
+        throw "Verifier accepted fixture '$Fixture'."
     }
 
     foreach ($field in @('id', 'sourceVersion', 'status', 'result', 'sourceBranch')) {
@@ -79,10 +81,67 @@ try {
     $build.definition.id = 2
     $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
 
+    foreach ($fixture in @(
+        @{ field = 'id'; value = 43 }
+        @{ field = 'sourceVersion'; value = ('b' * 40) }
+    )) {
+        $original = $build[$fixture.field]
+        $build[$fixture.field] = $fixture.value
+        $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
+        Assert-Rejected 'Build metadata does not match the selected pipeline, build, and commit.' "build $($fixture.field)"
+        $build[$fixture.field] = $original
+    }
+    foreach ($fixture in @(
+        @{ field = 'status'; value = 'inProgress' }
+        @{ field = 'result'; value = 'failed' }
+        @{ field = 'result'; value = 'partiallySucceeded' }
+    )) {
+        $original = $build[$fixture.field]
+        $build[$fixture.field] = $fixture.value
+        $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
+        Assert-Rejected 'Promotion requires a successful, completed main build.' "build $($fixture.field)=$($fixture.value)"
+        $build[$fixture.field] = $original
+    }
+    $build | ConvertTo-Json | Set-Content -LiteralPath $metadataPath
+
     $manifest.sourceVersion = 'b' * 40
     $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath
     Assert-Rejected 'Package manifest does not match the selected application, build, commit, and archive.'
     $manifest.sourceVersion = $commit
+
+    foreach ($fixture in @(
+        @{ field = 'application'; value = 'backend' }
+        @{ field = 'buildId'; value = '43' }
+        @{ field = 'archive'; value = 'frontend-43.zip' }
+    )) {
+        $original = $manifest[$fixture.field]
+        $manifest[$fixture.field] = $fixture.value
+        $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath
+        Assert-Rejected 'Package manifest does not match the selected application, build, commit, and archive.' "manifest $($fixture.field)"
+        $manifest[$fixture.field] = $original
+    }
+    foreach ($field in @('application', 'buildId', 'sourceVersion', 'archive')) {
+        $original = $manifest[$field]
+        foreach ($invalid in @(@{ value = @() }, @{ value = @($original) }, @{ value = $null })) {
+            $manifest[$field] = $invalid.value
+            $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath
+            Assert-Rejected 'Package manifest does not match the selected application, build, commit, and archive.' "non-string manifest $field"
+        }
+        $manifest[$field] = $original
+    }
+    foreach ($invalid in @(
+        @{ value = 'not-a-sha256' }
+        @{ value = ('0' * 64) }
+        @{ value = @() }
+        @{ value = @($digest) }
+        @{ value = 123 }
+        @{ value = $null }
+    )) {
+        $manifest.sha256 = $invalid.value
+        $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath
+        Assert-Rejected 'Package SHA-256 does not match the manifest.' 'invalid manifest sha256'
+    }
+    $manifest.sha256 = $digest
 
     foreach ($eligibility in @($false, 'true')) {
         $manifest.releaseEligible = $eligibility
@@ -94,7 +153,7 @@ try {
     Add-Content -LiteralPath $archivePath -Value 'tampered bytes'
     Assert-Rejected 'Package SHA-256 does not match the manifest.'
 
-    Write-Output 'Release package regression passed: valid package; malformed metadata and manifest; PR build; wrong pipeline and commit; invalid eligibility; altered archive.'
+    Write-Output 'Release package regression passed: valid package; invalid build provenance and status; invalid manifest identity, eligibility and SHA-256; altered archive.'
 }
 finally {
     Remove-Item -LiteralPath $archivePath, $manifestPath, $metadataPath -ErrorAction SilentlyContinue
