@@ -7,6 +7,8 @@ pr:
     include:
       - scripts/Test-ReleasePackage.ps1
       - scripts/Test-ReleasePackageRegression.ps1
+      - scripts/Invoke-ReleasePackagePreflight.ps1
+      - azure-pipelines.release.yml
       - azure-pipelines.release-preflight.yml
 
 pool:
