@@ -1,0 +1,53 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+  drafts: true
+
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+  - checkout: self
+    clean: true
+    persistCredentials: false
+
+  - task: PowerShell@2
+    displayName: Verify release package fail-closed behavior
+    inputs:
+      targetType: filePath
+      filePath: scripts/Test-ReleasePackageRegression.ps1
+      pwsh: true
+
+  - bash: |
+      set -euo pipefail
+      if [[ ! -f infra/main.bicep ]]; then
+        echo "No infra/main.bicep in this revision; Bicep validation is not applicable."
+        exit 0
+      fi
+      az bicep install --version v0.49.2
+      az bicep lint --file infra/main.bicep
+      az bicep build --file infra/main.bicep --stdout > /dev/null
+    displayName: Lint and compile Bicep when infrastructure is present
+
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+    displayName: Select Python for Checkov
+
+  - bash: |
+      set -euo pipefail
+      if [[ ! -f infra/main.bicep ]]; then
+        echo "No infra/main.bicep in this revision; Checkov is not applicable."
+        exit 0
+      fi
+      python -m venv "$AGENT_TEMPDIRECTORY/checkov"
+      scanner="$AGENT_TEMPDIRECTORY/checkov/bin/python"
+      "$scanner" -m pip install --disable-pip-version-check 'checkov==3.4.14'
+      "$scanner" -m checkov.main -d infra --framework bicep --output cli
+    displayName: Enforce Bicep policy with Checkov
