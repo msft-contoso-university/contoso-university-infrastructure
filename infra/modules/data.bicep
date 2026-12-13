@@ -75,6 +75,9 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
 resource sqlDatabaseAuditingSettings 'Microsoft.Sql/servers/databases/auditingSettings@2023-08-01' = {
   parent: sqlDatabase
   name: 'default'
+  dependsOn: [
+    sqlDiagnostics
+  ]
   properties: {
     state: 'Enabled'
     isAzureMonitorTargetEnabled: true
