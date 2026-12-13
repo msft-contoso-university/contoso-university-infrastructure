@@ -9,6 +9,8 @@ param keyVaultPrivateDnsZoneId string
 param appServicePrivateDnsZoneId string
 param sqlEntraAdminLogin string
 param sqlEntraAdminObjectId string
+param logAnalyticsWorkspaceId string
+param sqlAlertEmailAddresses array
 
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
   name: 'sql-contosouniversity-dev-wus2'
@@ -28,6 +30,32 @@ resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
   tags: tags
 }
 
+resource sqlServerAuditingSettings 'Microsoft.Sql/servers/auditingSettings@2023-08-01' = {
+  parent: sqlServer
+  name: 'default'
+  properties: {
+    state: 'Enabled'
+    isAzureMonitorTargetEnabled: true
+    retentionDays: 90
+    auditActionsAndGroups: [
+      'BATCH_COMPLETED_GROUP'
+      'SUCCESSFUL_DATABASE_AUTHENTICATION_GROUP'
+      'FAILED_DATABASE_AUTHENTICATION_GROUP'
+    ]
+  }
+}
+
+resource sqlServerSecurityAlertPolicy 'Microsoft.Sql/servers/securityAlertPolicies@2023-08-01' = {
+  parent: sqlServer
+  name: 'Default'
+  properties: {
+    state: 'Enabled'
+    disabledAlerts: []
+    emailAccountAdmins: true
+    emailAddresses: sqlAlertEmailAddresses
+  }
+}
+
 resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   parent: sqlServer
   name: 'sqldb-university-dev'
@@ -42,6 +70,32 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
     zoneRedundant: false
   }
   tags: tags
+}
+
+resource sqlDatabaseAuditingSettings 'Microsoft.Sql/servers/databases/auditingSettings@2023-08-01' = {
+  parent: sqlDatabase
+  name: 'default'
+  properties: {
+    state: 'Enabled'
+    isAzureMonitorTargetEnabled: true
+    retentionDays: 90
+    auditActionsAndGroups: [
+      'BATCH_COMPLETED_GROUP'
+      'SUCCESSFUL_DATABASE_AUTHENTICATION_GROUP'
+      'FAILED_DATABASE_AUTHENTICATION_GROUP'
+    ]
+  }
+}
+
+resource sqlDatabaseSecurityAlertPolicy 'Microsoft.Sql/servers/databases/securityAlertPolicies@2023-08-01' = {
+  parent: sqlDatabase
+  name: 'Default'
+  properties: {
+    state: 'Enabled'
+    disabledAlerts: []
+    emailAccountAdmins: true
+    emailAddresses: sqlAlertEmailAddresses
+  }
 }
 
 resource keyVault 'Microsoft.KeyVault/vaults@2024-11-01' = {
@@ -63,6 +117,46 @@ resource keyVault 'Microsoft.KeyVault/vaults@2024-11-01' = {
     }
   }
   tags: tags
+}
+
+resource sqlDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-sql-database-to-law'
+  scope: sqlDatabase
+  properties: {
+    workspaceId: logAnalyticsWorkspaceId
+    logs: [
+      {
+        category: 'SqlRequests'
+        enabled: true
+      }
+      {
+        category: 'SQLSecurityAuditEvents'
+        enabled: true
+      }
+      {
+        category: 'Timeouts'
+        enabled: true
+      }
+      {
+        category: 'Waits'
+        enabled: true
+      }
+    ]
+  }
+}
+
+resource keyVaultDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-keyvault-to-law'
+  scope: keyVault
+  properties: {
+    workspaceId: logAnalyticsWorkspaceId
+    logs: [
+      {
+        category: 'AuditEvent'
+        enabled: true
+      }
+    ]
+  }
 }
 
 resource apiPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-07-01' = {

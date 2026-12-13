@@ -18,6 +18,9 @@ param sqlEntraAdminLogin string
 @description('Object ID of the approved Entra security group. Deploying this parameter grants SQL server administrator access and requires separate approval.')
 param sqlEntraAdminObjectId string
 
+@description('Approved notification recipients for SQL threat-detection alerts. Supply through protected deployment parameters.')
+param sqlAlertEmailAddresses array
+
 param tags object = {
   application: 'Contoso University'
   environment: 'dev'
@@ -63,6 +66,8 @@ module data 'modules/data.bicep' = {
     appServicePrivateDnsZoneId: network.outputs.appServicePrivateDnsZoneId
     sqlEntraAdminLogin: sqlEntraAdminLogin
     sqlEntraAdminObjectId: sqlEntraAdminObjectId
+    logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
+    sqlAlertEmailAddresses: sqlAlertEmailAddresses
   }
 }
 
@@ -72,9 +77,6 @@ module monitoring 'modules/monitoring.bicep' = {
   params: {
     location: location
     tags: tags
-    sqlServerName: data.outputs.sqlServerName
-    sqlDatabaseName: data.outputs.sqlDatabaseName
-    keyVaultName: data.outputs.keyVaultName
   }
 }
 
