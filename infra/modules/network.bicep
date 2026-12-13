@@ -34,6 +34,9 @@ resource appServiceIntegrationSubnet 'Microsoft.Network/virtualNetworks/subnets@
 resource privateEndpointSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-07-01' = {
   parent: virtualNetwork
   name: 'snet-private-endpoints'
+  dependsOn: [
+    appServiceIntegrationSubnet
+  ]
   properties: {
     addressPrefix: '10.40.1.0/24'
     privateEndpointNetworkPolicies: 'Disabled'
