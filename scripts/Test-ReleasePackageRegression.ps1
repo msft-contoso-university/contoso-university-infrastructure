@@ -153,7 +153,51 @@ try {
     Add-Content -LiteralPath $archivePath -Value 'tampered bytes'
     Assert-Rejected 'Package SHA-256 does not match the manifest.'
 
-    Write-Output 'Release package regression passed: valid package; invalid build provenance and status; invalid manifest identity, eligibility and SHA-256; altered archive.'
+    $preflight = Join-Path $PSScriptRoot 'Invoke-ReleasePackagePreflight.ps1'
+    $preflightParameters = @{
+        Application = 'frontend'
+        PipelineId = 3
+        BuildId = 42
+        CollectionUri = [uri]'https://dev.azure.com/contoso-uni'
+        ProjectId = [guid]'cc42152b-659c-4559-abc5-0da15b8e02fd'
+        AccessToken = 'test-token'
+        PackageDirectory = $scratch
+    }
+    try {
+        & $preflight @preflightParameters
+        throw 'Preflight accepted a mismatched application pipeline.'
+    }
+    catch {
+        if ($_.Exception.Message -cne "Application 'frontend' must use pipeline definition 2.") {
+            throw
+        }
+    }
+
+    $preflightParameters.PipelineId = 2
+    $preflightParameters.BuildId = 0
+    try {
+        & $preflight @preflightParameters
+        throw 'Preflight accepted a non-positive build ID.'
+    }
+    catch {
+        if ($_.Exception.Message -cne 'BuildId must be a positive Azure Pipelines build ID.') {
+            throw
+        }
+    }
+
+    $preflightParameters.BuildId = 42
+    $preflightParameters.CollectionUri = [uri]'http://dev.azure.com/contoso-uni'
+    try {
+        & $preflight @preflightParameters
+        throw 'Preflight accepted a non-HTTPS collection URI.'
+    }
+    catch {
+        if ($_.Exception.Message -cne 'Azure DevOps collection URI must be an absolute HTTPS URI.') {
+            throw
+        }
+    }
+
+    Write-Output 'Release package regression passed: package provenance, eligibility, SHA-256 integrity, application-to-pipeline mapping, positive build IDs, and HTTPS metadata access.'
 }
 finally {
     Remove-Item -LiteralPath $archivePath, $manifestPath, $metadataPath -ErrorAction SilentlyContinue

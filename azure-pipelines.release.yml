@@ -1,0 +1,98 @@
+name: Contoso-University-Release-Preflight-$(Date:yyyyMMdd).$(Rev:r)
+
+trigger: none
+pr: none
+
+parameters:
+  - name: frontendBuildId
+    displayName: Exact successful frontend main build ID
+    type: string
+    default: ''
+  - name: backendBuildId
+    displayName: Exact successful backend main build ID
+    type: string
+    default: ''
+
+pool:
+  vmImage: windows-latest
+
+stages:
+  - stage: VerifyReleaseInputs
+    displayName: Verify exact application release inputs
+    jobs:
+      - job: VerifyPackages
+        displayName: Validate provenance, eligibility, and package hashes
+        timeoutInMinutes: 10
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+
+          - pwsh: |
+              if ($env:BUILD_SOURCEBRANCH -cne 'refs/heads/main') {
+                throw 'Release preflight must run from protected main.'
+              }
+              foreach ($name in 'FRONTEND_BUILD_ID', 'BACKEND_BUILD_ID') {
+                if ([Environment]::GetEnvironmentVariable($name) -notmatch '^[1-9][0-9]*$') {
+                  throw "$name must be an exact positive Azure Pipelines build ID."
+                }
+              }
+            displayName: Require protected main and exact build IDs
+            env:
+              FRONTEND_BUILD_ID: ${{ parameters.frontendBuildId }}
+              BACKEND_BUILD_ID: ${{ parameters.backendBuildId }}
+
+          - task: DownloadPipelineArtifact@2
+            displayName: Download exact frontend package-validation artifact
+            inputs:
+              buildType: specific
+              project: $(System.TeamProject)
+              definition: 2
+              buildVersionToDownload: specific
+              pipelineId: ${{ parameters.frontendBuildId }}
+              artifactName: frontend-package-validation-${{ parameters.frontendBuildId }}
+              targetPath: $(Pipeline.Workspace)\frontend-package
+
+          - task: DownloadPipelineArtifact@2
+            displayName: Download exact backend package-validation artifact
+            inputs:
+              buildType: specific
+              project: $(System.TeamProject)
+              definition: 3
+              buildVersionToDownload: specific
+              pipelineId: ${{ parameters.backendBuildId }}
+              artifactName: backend-package-validation-${{ parameters.backendBuildId }}
+              targetPath: $(Pipeline.Workspace)\backend-package
+
+          - pwsh: |
+              $ErrorActionPreference = 'Stop'
+              $verificationScript = Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts\Invoke-ReleasePackagePreflight.ps1'
+              $checks = @(
+                @{
+                  Application = 'frontend'
+                  PipelineId = 2
+                  BuildId = [long]$env:FRONTEND_BUILD_ID
+                  PackageDirectory = (Join-Path $env:PIPELINE_WORKSPACE 'frontend-package')
+                },
+                @{
+                  Application = 'backend'
+                  PipelineId = 3
+                  BuildId = [long]$env:BACKEND_BUILD_ID
+                  PackageDirectory = (Join-Path $env:PIPELINE_WORKSPACE 'backend-package')
+                }
+              )
+              $results = foreach ($check in $checks) {
+                & $verificationScript @check `
+                  -CollectionUri $env:SYSTEM_COLLECTIONURI `
+                  -ProjectId $env:SYSTEM_TEAMPROJECTID `
+                  -AccessToken $env:SYSTEM_ACCESSTOKEN
+              }
+              $results | ConvertTo-Json -Depth 5
+            displayName: Verify both exact main builds and immutable package hashes
+            env:
+              FRONTEND_BUILD_ID: ${{ parameters.frontendBuildId }}
+              BACKEND_BUILD_ID: ${{ parameters.backendBuildId }}
+              PIPELINE_WORKSPACE: $(Pipeline.Workspace)
+              SYSTEM_COLLECTIONURI: $(System.CollectionUri)
+              SYSTEM_TEAMPROJECTID: $(System.TeamProjectId)
+              SYSTEM_ACCESSTOKEN: $(System.AccessToken)
