@@ -1,0 +1,28 @@
+trigger: none
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - scripts/Test-ReleasePackage.ps1
+      - scripts/Test-ReleasePackageRegression.ps1
+      - azure-pipelines.release-preflight.yml
+
+pool:
+  vmImage: ubuntu-24.04
+
+jobs:
+  - job: VerifyReleasePackage
+    timeoutInMinutes: 5
+    steps:
+      - checkout: self
+        clean: true
+        persistCredentials: false
+
+      - task: PowerShell@2
+        displayName: Verify release package fail-closed behavior
+        inputs:
+          targetType: filePath
+          filePath: scripts/Test-ReleasePackageRegression.ps1
+          pwsh: true
