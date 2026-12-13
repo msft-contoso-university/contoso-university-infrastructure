@@ -44,7 +44,7 @@ if (-not $CollectionUri.IsAbsoluteUri -or $CollectionUri.Scheme -cne 'https') {
 }
 
 $collectionBase = $CollectionUri.AbsoluteUri.TrimEnd('/')
-$metadataUri = "$collectionBase/$ProjectId/_apis/build/builds/$BuildId?api-version=7.1"
+$metadataUri = "$collectionBase/$ProjectId/_apis/build/builds/${BuildId}?api-version=7.1"
 $headers = @{
     Authorization = "Bearer $AccessToken"
     Accept = 'application/json'
