@@ -34,7 +34,7 @@ var telemetrySettings = [
 ]
 
 resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
-  name: 'asp-contoso-university-dev-wus2'
+  name: 'asp-contoso-university-dev-wus3'
   location: location
   kind: 'linux'
   sku: {
@@ -58,7 +58,7 @@ resource apiSqlIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-1
 }
 
 resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
-  name: 'app-contoso-university-web-dev-wus2'
+  name: 'app-contoso-university-web-dev-wus3'
   location: location
   kind: 'app,linux'
   identity: {
@@ -95,7 +95,7 @@ resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
 }
 
 resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
-  name: 'app-contoso-university-api-dev-wus2'
+  name: 'app-contoso-university-api-dev-wus3'
   location: location
   kind: 'app,linux'
   identity: {
@@ -191,7 +191,7 @@ resource apiScmPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@20
 }
 
 output frontendSiteId string = frontendSite.id
-output frontendSiteHostName string = '${frontendSite.name}.azurewebsites.net'
+output frontendSiteHostName string = frontendSite.properties.defaultHostName
 output apiSiteId string = apiSite.id
 output apiSqlClientId string = apiSqlIdentity.properties.clientId
 output apiSqlPrincipalId string = apiSqlIdentity.properties.principalId

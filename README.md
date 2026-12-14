@@ -1,13 +1,14 @@
 # contoso-university-infrastructure
 Contoso University shared Azure infrastructure and deployment automation
 
-## Dev release connection
+## West US 3 Dev release connection
 
-Dev releases use Microsoft-hosted agents and the
-`Contoso University Dev Azure` workload-identity connection. The repeatable
+Dev releases target `rg-contoso-university-dev-wus3` using Microsoft-hosted agents and the
+`Contoso University Dev Azure West US 3` workload-identity connection. The repeatable
 `scripts/Initialize-DevFederation.ps1` bootstrap creates no passwords and
-grants Contributor only on the dedicated Dev resource group. It does not
-grant subscription roles or authorize all pipelines. Restrict the connection
+grants Contributor only on the new Dev resource group. It does not grant
+subscription roles or authorize all pipelines. Leave the West US 2 group and
+connection untouched. Restrict the new connection
 to the existing release definition 7 explicitly. Its `azure-pipelines.dev.yml`
 stage template verifies actual federation from protected main. Application
 deployment uses Windows hosted agents; federation and independent recovery use
@@ -20,11 +21,18 @@ Reference: [Microsoft's manual federated connection setup](https://learn.microso
 The existing release definition 7 accepts `provisionDev=true` for a dedicated
 infrastructure-only wave through the `Development` environment. The default
 remains package preflight. This wave validates and previews `infra/dev.bicep`
-before apply; its resource-group scope fits the existing RG-only Contributor
+before apply; its resource-group scope fits the new RG-only Contributor
 connection. It does not deploy or accept application packages.
 
-The release identity is the Dev SQL Entra administrator for explicit schema
-deployment, never the API runtime identity. API SQL access uses
+All regional Dev resources, including Azure Load Testing and Front Door's
+managed Private Link origin, use West US 3. Front Door itself and private DNS
+zones remain global.
+
+The `id-contoso-university-dev-release` identity in the new group is the Dev SQL
+Entra administrator for explicit schema deployment, never the API runtime
+identity. Provisioning resolves its new principal ID and verifies it matches
+the connected workload identity before compiling the deployment parameters.
+Do not copy the West US 2 principal or set a pipeline variable for it. API SQL access uses
 `id-contoso-university-api-dev`; runtime receives only contained database data
 permissions during the schema release. `Initialize-DevApiIdentity.ps1`
 creates/reconciles the dedicated single-tenant API audience and application-only
@@ -58,8 +66,9 @@ After infrastructure succeeds, run the runtime-access bootstrap using an
 independently authorized operator. It reconciles exactly two telemetry publisher
 assignments at Application Insights and frontend `University.Read` on the dedicated
 API service principal. It does not grant Graph or role-assignment privileges to
-the release connection. Use the frontend **client ID**, not its principal/object
-ID, as the application-release input.
+the release connection. Reuse the same API audience and `University.Read` role.
+Use the **new** frontend **client ID**, not its principal/object ID, as the
+application-release input.
 
 The application job downloads exact immutable artifacts, checks their actual ADO
 build/repository metadata and archive hashes, and requires backend Dev-only
@@ -96,10 +105,10 @@ contains synthetic inputs and must not be used for deployment.
   Proxy on TCP 1433 and Key Vault HTTPS from intended clients. Front Door uses a
   separate managed private endpoint and requires origin-side approval.
 - The two App Service identities send telemetry with Microsoft Entra
-  authentication. Applying the template requires role-assignment permission
-  for Monitoring Metrics Publisher scoped to Application Insights. After
-  deployment, verify authenticated requests from each app arrive in the
-  workspace; the static gate does not prove ingestion.
+  authentication. The active RG template leaves Monitoring Metrics Publisher
+  assignments to the separate runtime-access bootstrap. After deployment,
+  verify authenticated requests from each app arrive in the workspace; the
+  static gate does not prove ingestion.
 - Verify Defender for Azure SQL is enabled before deploying Express
   vulnerability assessment. Confirm the effective assessment is enabled and
   that a scheduled scan produces results. Verify audit data reaches Log

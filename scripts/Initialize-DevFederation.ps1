@@ -1,10 +1,12 @@
 param(
     [string] $SubscriptionId = 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77',
     [string] $TenantId = '16b3c013-d300-468d-ac64-7eda0820b6d3',
-    [string] $ResourceGroup = 'rg-contoso-university-dev-wus2',
+    [ValidateSet('rg-contoso-university-dev-wus3')]
+    [string] $ResourceGroup = 'rg-contoso-university-dev-wus3',
     [string] $Organization = 'https://dev.azure.com/contoso-uni',
     [string] $Project = 'Contoso University',
-    [string] $ConnectionName = 'Contoso University Dev Azure'
+    [ValidateSet('Contoso University Dev Azure West US 3')]
+    [string] $ConnectionName = 'Contoso University Dev Azure West US 3'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,11 +26,11 @@ if ($account.tenantId -ne $TenantId -or $account.id -ne $SubscriptionId) {
     throw 'Signed-in Azure context does not match the authorized Dev target.'
 }
 $group = Invoke-AzJson @('group', 'create', '--subscription', $SubscriptionId,
-    '--name', $ResourceGroup, '--location', 'westus2',
+    '--name', $ResourceGroup, '--location', 'westus3',
     '--tags', 'application=Contoso University', 'environment=dev', 'managedBy=platform-engineering')
 $identityName = 'id-contoso-university-dev-release'
 $identity = Invoke-AzJson @('identity', 'create', '--subscription', $SubscriptionId,
-    '--resource-group', $ResourceGroup, '--name', $identityName, '--location', 'westus2')
+    '--resource-group', $ResourceGroup, '--name', $identityName, '--location', 'westus3')
 $projectInfo = Invoke-AzJson @('devops', 'project', 'show', '--organization', $Organization, '--project', $Project)
 $connections = @(Invoke-AzJson @('devops', 'service-endpoint', 'list',
     '--organization', $Organization, '--project', $Project) |

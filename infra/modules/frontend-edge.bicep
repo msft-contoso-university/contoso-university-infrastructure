@@ -7,7 +7,7 @@ param frontendSiteHostName string
 param logAnalyticsWorkspaceId string
 
 resource frontDoorProfile 'Microsoft.Cdn/profiles@2024-02-01' = {
-  name: 'afd-contoso-university-dev-wus2'
+  name: 'afd-contoso-university-dev-wus3'
   location: 'global'
   sku: {
     name: 'Premium_AzureFrontDoor'

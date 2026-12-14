@@ -3,9 +3,9 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $recoveryScript = Join-Path $PSScriptRoot '..\scripts\Restore-DevDeploymentNetwork.ps1'
-$web = 'app-contoso-university-web-dev-wus2'
-$api = 'app-contoso-university-api-dev-wus2'
-$sql = 'sql-contosouniversity-dev-wus2'
+$web = 'app-contoso-university-web-dev-wus3'
+$api = 'app-contoso-university-api-dev-wus3'
+$sql = 'sql-contosouniversity-dev-wus3'
 $savedEnvironment = @{}
 foreach ($key in @('BUILD_SOURCEBRANCH', 'SYSTEM_DEFINITIONID', 'BUILD_BUILDID')) {
     $savedEnvironment[$key] = [Environment]::GetEnvironmentVariable($key)
@@ -73,7 +73,7 @@ function Invoke-WebRequest {
     Assert-RecoveryTest ($MaximumRedirection -eq 0 -and $TimeoutSec -eq 30) 'Finite timeout and no redirects'
     $url = [uri]$Uri
     Assert-RecoveryTest ($url.Host -eq 'management.azure.com') 'Only ARM host'
-    Assert-RecoveryTest ($url.AbsolutePath.StartsWith('/subscriptions/b6f10878-9f8a-4b3f-8bc5-3464cdd79c77/resourceGroups/rg-contoso-university-dev-wus2/providers/')) 'Exact authorized scope'
+    Assert-RecoveryTest ($url.AbsolutePath.StartsWith('/subscriptions/b6f10878-9f8a-4b3f-8bc5-3464cdd79c77/resourceGroups/rg-contoso-university-dev-wus3/providers/')) 'Exact authorized scope'
     $parts = $url.AbsolutePath.Split('/')
     $name = $parts[8]
     Assert-RecoveryTest ($name -in @($web, $api, $sql)) 'Exact target whitelist'

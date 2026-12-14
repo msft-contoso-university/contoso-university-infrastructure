@@ -71,6 +71,13 @@ steps:
       filePath: tests/DevApplicationRelease.Tests.ps1
       pwsh: true
 
+  - task: PowerShell@2
+    displayName: Verify fixed Dev provisioning identity and scope
+    inputs:
+      targetType: filePath
+      filePath: tests/Invoke-DevInfrastructure.Tests.ps1
+      pwsh: true
+
   - bash: |
       set -euo pipefail
       az bicep install --version v0.49.2

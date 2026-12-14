@@ -22,15 +22,17 @@ Set-StrictMode -Version Latest
 # The shared preflight owns metadata HTTP timeout/redirect policy and verification.
 $subscription = 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77'
 $tenant = '16b3c013-d300-468d-ac64-7eda0820b6d3'
-$group = 'rg-contoso-university-dev-wus2'
-$releasePrincipal = '0ea3c4ac-93ef-4e82-b85f-edf45dc7096e'
+$group = 'rg-contoso-university-dev-wus3'
 $root = "/subscriptions/$subscription/resourceGroups/$group"
-$webName = 'app-contoso-university-web-dev-wus2'
-$apiName = 'app-contoso-university-api-dev-wus2'
+$webName = 'app-contoso-university-web-dev-wus3'
+$apiName = 'app-contoso-university-api-dev-wus3'
 $webId = "$root/providers/Microsoft.Web/sites/$webName"
 $apiId = "$root/providers/Microsoft.Web/sites/$apiName"
+$releaseIdentityId = "$root/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-contoso-university-dev-release"
 $identityId = "$root/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-contoso-university-api-dev"
-$sqlId = "$root/providers/Microsoft.Sql/servers/sql-contosouniversity-dev-wus2"
+$sqlName = 'sql-contosouniversity-dev-wus3'
+$sqlId = "$root/providers/Microsoft.Sql/servers/$sqlName"
+$sqlHost = "$sqlName.database.windows.net"
 $database = 'sqldb-university-dev'
 $dbId = "$sqlId/databases/$database"
 $armToken = $null
@@ -214,14 +216,20 @@ try {
         $account.environmentName -cne 'AzureCloud') { throw 'Unauthorized Azure account.' }
     $credential = Invoke-DevAz @('account', 'get-access-token', '--subscription', $subscription,
         '--tenant', $tenant, '--resource', 'https://management.azure.com/')
-    # The token comes only from the existing trusted CLI login; inspect routing claims
-    # locally to ensure the runtime SQL identity is not the deployment identity.
+    # Bind the authenticated token to the release identity in the new Dev group.
     $segment = $credential.accessToken.Split('.')[1].Replace('-', '+').Replace('_', '/')
     $segment = $segment.PadRight($segment.Length + (4 - $segment.Length % 4) % 4, '=')
     $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($segment)) | ConvertFrom-Json -AsHashtable
-    if ($claims.tid -ine $tenant -or $claims.oid -ine $releasePrincipal) { throw 'Unexpected release identity.' }
+    if ($claims.tid -ine $tenant) { throw 'Unexpected release identity tenant.' }
+    Assert-DevGuid $claims.oid
     $armToken = ConvertTo-SecureString $credential.accessToken -AsPlainText -Force
     $credential.Clear()
+    $releaseIdentity = Invoke-DevArm $releaseIdentityId '2023-01-31'
+    Assert-DevResource $releaseIdentity $releaseIdentityId 'Microsoft.ManagedIdentity/userAssignedIdentities'
+    $releasePrincipal = $releaseIdentity.properties.principalId
+    Assert-DevGuid $releasePrincipal
+    if ($releaseIdentity.location -cne 'westus3' -or $releaseIdentity.properties.tenantId -ine $tenant -or
+        $claims.oid -ine $releasePrincipal) { throw 'Unexpected release identity.' }
 
     $sites = @{}
     $settings = @{}
@@ -269,7 +277,7 @@ try {
     $sql = Invoke-DevArm $sqlId '2023-08-01' -ExpandAdministrators
     Assert-DevResource $sql $sqlId 'Microsoft.Sql/servers'
     if ($sql.properties.publicNetworkAccess -cne 'Disabled' -or
-        $sql.properties.fullyQualifiedDomainName -cne 'sql-contosouniversity-dev-wus2.database.windows.net') {
+        $sql.properties.fullyQualifiedDomainName -cne $sqlHost) {
         throw 'Unsafe SQL server network or hostname.'
     }
     $admin = (Invoke-DevArm "$sqlId/administrators/ActiveDirectory" '2023-08-01').properties
@@ -319,7 +327,7 @@ try {
     $sqlToken = $credential.accessToken
     $credential.Clear()
     $sqlArguments = @{
-        ServerInstance = 'sql-contosouniversity-dev-wus2.database.windows.net'
+        ServerInstance = $sqlHost
         Database = $database; AccessToken = $sqlToken; AbortOnError = $true
         ErrorAction = 'Stop'; ConnectionTimeout = 30; QueryTimeout = 120
         Verbose = $false; Debug = $false; WarningAction = 'SilentlyContinue'; InformationAction = 'SilentlyContinue'
@@ -419,7 +427,7 @@ SELECT CAST(1 AS int) AS Verified;
     $apiSettings['Authentication__FrontendClientId'] = $FrontendClientId.ToString()
     $apiSettings['Database__ExpectedName'] = $database
     $apiSettings['AZURE_CLIENT_ID'] = $sqlClientId
-    $apiSettings['ConnectionStrings__ContosoUniversityAPIContext'] = "Server=tcp:sql-contosouniversity-dev-wus2.database.windows.net,1433;Database=$database;Authentication=Active Directory Managed Identity;User Id=$sqlClientId;Encrypt=True;TrustServerCertificate=False"
+    $apiSettings['ConnectionStrings__ContosoUniversityAPIContext'] = "Server=tcp:$sqlHost,1433;Database=$database;Authentication=Active Directory Managed Identity;User Id=$sqlClientId;Encrypt=True;TrustServerCertificate=False"
     Set-DevSettings $apiId $apiSettings
     Set-DevSettings $webId $webSettings
     foreach ($app in @('backend', 'frontend')) {

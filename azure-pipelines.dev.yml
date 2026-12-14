@@ -21,7 +21,7 @@ stages:
           - task: AzureCLI@2
             displayName: Verify federated Dev resource-group access
             inputs:
-              azureSubscription: Contoso University Dev Azure
+              azureSubscription: Contoso University Dev Azure West US 3
               scriptType: pscore
               scriptLocation: inlineScript
               inlineScript: |
@@ -38,8 +38,12 @@ stages:
                     $account.tenantId -ne '16b3c013-d300-468d-ac64-7eda0820b6d3') {
                   throw 'Federated connection authenticated to an unexpected Azure target.'
                 }
-                az group show --name rg-contoso-university-dev-wus2 --query '{name:name,location:location}' --output json
-                if ($LASTEXITCODE -ne 0) { throw 'Federated identity cannot read the Dev resource group.' }
+                $group = az group show --name rg-contoso-university-dev-wus3 --query '{name:name,location:location}' --output json | ConvertFrom-Json
+                if ($LASTEXITCODE -ne 0 -or $group.name -cne 'rg-contoso-university-dev-wus3' -or
+                    $group.location -cne 'westus3') {
+                  throw 'Federated identity cannot verify the West US 3 Dev resource group.'
+                }
+                $group | ConvertTo-Json -Compress
             env:
               PROVISION_DEV: ${{ parameters.provisionDev }}
               DEPLOY_DEV: ${{ parameters.deployDev }}

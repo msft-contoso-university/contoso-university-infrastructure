@@ -10,7 +10,7 @@ if ($env:BUILD_SOURCEBRANCH -cne 'refs/heads/main' -or
 }
 $subscription = 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77'
 $tenant = '16b3c013-d300-468d-ac64-7eda0820b6d3'
-$group = 'rg-contoso-university-dev-wus2'
+$group = 'rg-contoso-university-dev-wus3'
 function Invoke-SnapshotAz {
     param([string[]] $Arguments)
     $PSNativeCommandUseErrorActionPreference = $false
@@ -28,7 +28,7 @@ $fields = @('ipSecurityRestrictions', 'ipSecurityRestrictionsDefaultAction',
     'scmIpSecurityRestrictions', 'scmIpSecurityRestrictionsDefaultAction',
     'scmIpSecurityRestrictionsUseMain')
 $snapshot = @{}
-foreach ($name in 'app-contoso-university-web-dev-wus2', 'app-contoso-university-api-dev-wus2') {
+foreach ($name in 'app-contoso-university-web-dev-wus3', 'app-contoso-university-api-dev-wus3') {
     $base = "https://management.azure.com/subscriptions/$subscription/resourceGroups/$group/providers/Microsoft.Web/sites/$name"
     $site = Invoke-SnapshotAz @('rest', '--method', 'GET', '--uri', "${base}?api-version=2024-11-01")
     $basic = Invoke-SnapshotAz @('rest', '--method', 'GET', '--uri', "$base/basicPublishingCredentialsPolicies/scm?api-version=2024-11-01")

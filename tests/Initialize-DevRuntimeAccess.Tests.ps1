@@ -13,10 +13,10 @@ function Reset-Fixture {
     $t = $global:runtimeAccessTest
     $t.Tenant = '16b3c013-d300-468d-ac64-7eda0820b6d3'
     $t.Subscription = 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77'
-    $t.Root = "/subscriptions/$($t.Subscription)/resourceGroups/rg-contoso-university-dev-wus2"
-    $t.Site = "$($t.Root)/providers/Microsoft.Web/sites/app-contoso-university-web-dev-wus2"
+    $t.Root = "/subscriptions/$($t.Subscription)/resourceGroups/rg-contoso-university-dev-wus3"
+    $t.Site = "$($t.Root)/providers/Microsoft.Web/sites/app-contoso-university-web-dev-wus3"
     $t.Identity = "$($t.Root)/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-contoso-university-api-dev"
-    $t.Insights = "$($t.Root)/providers/Microsoft.Insights/components/appi-contoso-university-dev-wus2"
+    $t.Insights = "$($t.Root)/providers/Microsoft.Insights/components/appi-contoso-university-dev-wus3"
     $t.Role = '3913510d-42f4-4e42-8a64-420c390055eb'
     $t.RoleDefinition = "/subscriptions/$($t.Subscription)/providers/Microsoft.Authorization/roleDefinitions/$($t.Role)"
     $t.Frontend = '11111111-1111-4111-8111-111111111111'

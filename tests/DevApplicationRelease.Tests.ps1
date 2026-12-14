@@ -38,16 +38,17 @@ $global:devReleaseTest = @{ Passed = 0 }
 
 function Reset-Fixture {
     $t = $global:devReleaseTest
-    $t.Root = '/subscriptions/b6f10878-9f8a-4b3f-8bc5-3464cdd79c77/resourceGroups/rg-contoso-university-dev-wus2'
+    $t.Root = '/subscriptions/b6f10878-9f8a-4b3f-8bc5-3464cdd79c77/resourceGroups/rg-contoso-university-dev-wus3'
     $t.Tenant = '16b3c013-d300-468d-ac64-7eda0820b6d3'
-    $t.Release = '0ea3c4ac-93ef-4e82-b85f-edf45dc7096e'
+    $t.Release = '66666666-6666-4666-8666-666666666666'
+    $t.ReleaseIdentity = "$($t.Root)/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-contoso-university-dev-release"
     $t.FrontendClient = '11111111-1111-4111-8111-111111111111'
     $t.FrontendPrincipal = '22222222-2222-4222-8222-222222222222'
     $t.SqlClient = '33333333-3333-4333-8333-333333333333'
     $t.SqlPrincipal = '44444444-4444-4444-8444-444444444444'
-    $t.Web = "$($t.Root)/providers/Microsoft.Web/sites/app-contoso-university-web-dev-wus2"
-    $t.Api = "$($t.Root)/providers/Microsoft.Web/sites/app-contoso-university-api-dev-wus2"
-    $t.Sql = "$($t.Root)/providers/Microsoft.Sql/servers/sql-contosouniversity-dev-wus2"
+    $t.Web = "$($t.Root)/providers/Microsoft.Web/sites/app-contoso-university-web-dev-wus3"
+    $t.Api = "$($t.Root)/providers/Microsoft.Web/sites/app-contoso-university-api-dev-wus3"
+    $t.Sql = "$($t.Root)/providers/Microsoft.Sql/servers/sql-contosouniversity-dev-wus3"
     $t.Identity = "$($t.Root)/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-contoso-university-api-dev"
     $t.Profile = "$($t.Root)/providers/Microsoft.Cdn/profiles/afd-dev"
     $t.Rule = 'ContosoHostedReleaseRunner-99'
@@ -62,11 +63,13 @@ function Reset-Fixture {
     $payload = @{ tid = $t.Tenant; oid = $t.Release } | ConvertTo-Json -Compress
     $t.ArmToken = 'e30.' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload)).TrimEnd('=').Replace('+', '-').Replace('/', '_') + '.credential-marker'
     $t.Resources = @{}
+    $t.Resources[$t.ReleaseIdentity] = @{ id = $t.ReleaseIdentity; type = 'Microsoft.ManagedIdentity/userAssignedIdentities'
+        location = 'westus3'; properties = @{ principalId = $t.Release; tenantId = $t.Tenant } }
     foreach ($id in @($t.Web, $t.Api)) {
         $isWeb = $id -eq $t.Web
         $t.Resources[$id] = @{
             id = $id; type = 'Microsoft.Web/sites'; kind = 'app,linux'
-            properties = @{ publicNetworkAccess = 'Disabled'; defaultHostName = "$(if ($isWeb) { 'web' } else { 'api' })-hash.westus2-01.azurewebsites.net" }
+            properties = @{ publicNetworkAccess = 'Disabled'; defaultHostName = "$(if ($isWeb) { 'web' } else { 'api' })-hash.westus3-01.azurewebsites.net" }
             identity = @{ type = $(if ($isWeb) { 'SystemAssigned' } else { 'SystemAssigned, UserAssigned' })
                 tenantId = $t.Tenant
                 principalId = $(if ($isWeb) { $t.FrontendPrincipal } else { '55555555-5555-4555-8555-555555555555' })
@@ -88,7 +91,7 @@ function Reset-Fixture {
     $t.Resources[$t.Identity] = @{ id = $t.Identity; type = 'Microsoft.ManagedIdentity/userAssignedIdentities'
         properties = @{ clientId = $t.SqlClient; principalId = $t.SqlPrincipal; tenantId = $t.Tenant } }
     $t.Resources[$t.Sql] = @{ id = $t.Sql; type = 'Microsoft.Sql/servers'
-        properties = @{ publicNetworkAccess = 'Disabled'; fullyQualifiedDomainName = 'sql-contosouniversity-dev-wus2.database.windows.net'
+        properties = @{ publicNetworkAccess = 'Disabled'; fullyQualifiedDomainName = 'sql-contosouniversity-dev-wus3.database.windows.net'
             administrators = @{ sid = $t.Release; tenantId = $t.Tenant; principalType = 'Application' } } }
     $t.Resources["$($t.Sql)/databases/sqldb-university-dev"] = @{
         id = "$($t.Sql)/databases/sqldb-university-dev"; type = 'Microsoft.Sql/servers/databases'
@@ -136,7 +139,7 @@ function Invoke-FixtureScm {
     Assert-True ($RunnerIpv4 -ceq $t.Ip) 'SCM receives actual runner public IPv4'
     Assert-True ($t.Resources[$t.Sql].properties.publicNetworkAccess -ceq 'Disabled' -and
         -not $t.Rules.ContainsKey($t.Rule)) 'SQL ingress is cleaned before either deployment'
-    $app = if ($AppName -ceq 'app-contoso-university-api-dev-wus2') { 'backend' } else { 'frontend' }
+    $app = if ($AppName -ceq 'app-contoso-university-api-dev-wus3') { 'backend' } else { 'frontend' }
     $build = if ($app -ceq 'backend') { 12 } else { 11 }
     Assert-True ($ZipPath -eq (Join-Path $temp "$app-package/$app-$build.zip")) 'Immutable verifier archive used'
     if ($t.Failure -eq "scm-$app") { throw 'credential-marker-scm-error' }
@@ -269,7 +272,7 @@ function Invoke-Sqlcmd {
     param($ServerInstance, $Database, $AccessToken, [switch]$AbortOnError, $ConnectionTimeout,
         $QueryTimeout, $InputFile, $Variable, $Query)
     $t = $global:devReleaseTest
-    Assert-True ($ServerInstance -ceq 'sql-contosouniversity-dev-wus2.database.windows.net' -and
+    Assert-True ($ServerInstance -ceq 'sql-contosouniversity-dev-wus3.database.windows.net' -and
         $Database -ceq 'sqldb-university-dev' -and $AccessToken -ceq 'credential-marker-sql-token' -and
         $AbortOnError -and $ConnectionTimeout -eq 30 -and $QueryTimeout -eq 120) 'In-memory token, explicit database and bounded aborting SQL'
     Assert-True ($t.Resources[$t.Sql].properties.publicNetworkAccess -ceq 'Enabled') 'SQL executes only inside narrow ingress window'
@@ -332,19 +335,19 @@ try {
             'preflight:frontend|preflight:backend|rule-put|sql-pna:Enabled|' +
             'schema:001-dev-baseline.sql|schema:002-dev-synthetic-records.sql|schema:003-dev-runtime-access.sql|' +
             'sql-verify|sql-pna:Disabled|rule-delete|settings-put|settings-put|' +
-            'scm:app-contoso-university-api-dev-wus2|scm:app-contoso-university-web-dev-wus2')) 'Exact orchestration order'
+            'scm:app-contoso-university-api-dev-wus3|scm:app-contoso-university-web-dev-wus3')) 'Exact orchestration order'
         $web = $t.Resources["$($t.Web)/config/appsettings/list"].properties
         $api = $t.Resources["$($t.Api)/config/appsettings/list"].properties
         Assert-True (-not $web.ContainsKey('URLAPI') -and
-            $web.AllowedHosts -ceq 'contoso-unique.z01.azurefd.net;web-hash.westus2-01.azurewebsites.net' -and
-            $web.Api__BaseUrl -ceq 'https://api-hash.westus2-01.azurewebsites.net/' -and
+            $web.AllowedHosts -ceq 'contoso-unique.z01.azurefd.net;web-hash.westus3-01.azurewebsites.net' -and
+            $web.Api__BaseUrl -ceq 'https://api-hash.westus3-01.azurewebsites.net/' -and
             $web.Api__Scope -ceq 'api://db36f240-838a-4ef2-839a-ed3fb19eab0e/.default') 'Frontend exact ARM-resolved hosting contract'
         Assert-True ($api.Authentication__FrontendClientId -ceq $t.FrontendClient -and
             $api.AZURE_CLIENT_ID -ceq $t.SqlClient -and $api.Authentication__TenantId -ceq $t.Tenant -and
             $api.Authentication__Audience -ceq 'db36f240-838a-4ef2-839a-ed3fb19eab0e' -and
             $api.Database__ExpectedName -ceq 'sqldb-university-dev' -and
             $api.ConnectionStrings__ContosoUniversityAPIContext -ceq
-                "Server=tcp:sql-contosouniversity-dev-wus2.database.windows.net,1433;Database=sqldb-university-dev;Authentication=Active Directory Managed Identity;User Id=$($t.SqlClient);Encrypt=True;TrustServerCertificate=False") 'API exact client IDs and token-only SQL connection'
+                "Server=tcp:sql-contosouniversity-dev-wus3.database.windows.net,1433;Database=sqldb-university-dev;Authentication=Active Directory Managed Identity;User Id=$($t.SqlClient);Encrypt=True;TrustServerCertificate=False") 'API exact client IDs and token-only SQL connection'
         foreach ($s in @($api, $web)) {
             Assert-True ($s.ASPNETCORE_ENVIRONMENT -ceq 'AzureDev' -and $s.Hosting__Mode -ceq 'AzureDev') 'AzureDev profile'
         }
@@ -393,6 +396,19 @@ try {
             Assert-Failure 'Azure target and identity validation' -BeforeWrites
         }
     }
+    Test-Case 'wrong Dev release identity and stale SQL administrator fail before writes' {
+        foreach ($case in @('token-oid', 'identity-id', 'identity-location', 'sql-admin-sid')) {
+            Reset-Fixture
+            $t = $global:devReleaseTest
+            switch ($case) {
+                'token-oid' { $t.Resources[$t.ReleaseIdentity].properties.principalId = $t.FrontendPrincipal }
+                'identity-id' { $t.Resources[$t.ReleaseIdentity].id = $t.ReleaseIdentity.Replace('wus3', 'wus2') }
+                'identity-location' { $t.Resources[$t.ReleaseIdentity].location = 'westus2' }
+                'sql-admin-sid' { $t.Resources[$t.Sql].properties.administrators.sid = $t.FrontendPrincipal }
+            }
+            Assert-Failure 'Azure target and identity validation' -BeforeWrites
+        }
+    }
     Test-Case 'SQL schema and permission-verification failures close SQL before deleting own rule; no SCM' {
         foreach ($failure in @('001-dev-baseline.sql', '002-dev-synthetic-records.sql', '003-dev-runtime-access.sql', 'sql-verify', 'rule-put-ambiguous')) {
             Reset-Fixture
@@ -412,7 +428,7 @@ try {
             Assert-Failure "$app SCM deployment"
             Assert-True ($t.Resources[$t.Sql].properties.publicNetworkAccess -ceq 'Disabled' -and $t.Rules.Count -eq 0) 'SQL stays closed after SCM failure'
             if ($app -ceq 'backend') {
-                Assert-True ('scm:app-contoso-university-web-dev-wus2' -notin $t.Events) 'No frontend after API failure'
+                Assert-True ('scm:app-contoso-university-web-dev-wus3' -notin $t.Events) 'No frontend after API failure'
             }
         }
     }

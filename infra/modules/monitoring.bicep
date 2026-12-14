@@ -4,7 +4,7 @@ param location string
 param tags object
 
 resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
-  name: 'log-contoso-university-dev-wus2'
+  name: 'log-contoso-university-dev-wus3'
   location: location
   properties: {
     sku: {
@@ -16,7 +16,7 @@ resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2025-02
 }
 
 resource applicationInsights 'Microsoft.Insights/components@2020-02-02' = {
-  name: 'appi-contoso-university-dev-wus2'
+  name: 'appi-contoso-university-dev-wus3'
   location: location
   kind: 'web'
   properties: {
