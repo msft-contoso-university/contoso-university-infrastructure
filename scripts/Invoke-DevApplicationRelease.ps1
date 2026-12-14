@@ -277,7 +277,9 @@ try {
         throw 'API SQL identity binding mismatch.'
     }
     $sql = Invoke-DevArm $sqlId '2023-08-01' -ExpandAdministrators
+    [Console]::WriteLine("DEVSQL resource=$($sql.id -ieq $sqlId -and $sql.type -ieq 'Microsoft.Sql/servers').")
     Assert-DevResource $sql $sqlId 'Microsoft.Sql/servers'
+    [Console]::WriteLine("DEVSQL network=$($sql.properties.publicNetworkAccess -ceq 'Disabled' -and $sql.properties.fullyQualifiedDomainName -ceq $sqlHost).")
     if ($sql.properties.publicNetworkAccess -cne 'Disabled' -or
         $sql.properties.fullyQualifiedDomainName -cne $sqlHost) {
         throw 'Unsafe SQL server network or hostname.'
@@ -287,6 +289,9 @@ try {
     # not the administrators child resource's narrower response model.
     $externalAdmin = $sql.properties.administrators
     $entraOnly = (Invoke-DevArm "$sqlId/azureADOnlyAuthentications/Default" '2023-08-01').properties
+    [Console]::WriteLine("DEVSQL child-admin=$($admin.sid -ieq $releasePrincipal -and $admin.tenantId -ieq $tenant -and $admin.administratorType -ceq 'ActiveDirectory').")
+    [Console]::WriteLine("DEVSQL expanded-admin=$($externalAdmin.sid -ieq $releasePrincipal -and $externalAdmin.tenantId -ieq $tenant -and $externalAdmin.principalType -ceq 'Application').")
+    [Console]::WriteLine("DEVSQL entra-only=$($entraOnly.azureADOnlyAuthentication -is [bool] -and $entraOnly.azureADOnlyAuthentication).")
     if ($admin.sid -ine $releasePrincipal -or $admin.tenantId -ine $tenant -or
         $admin.administratorType -cne 'ActiveDirectory' -or
         $externalAdmin.sid -ine $releasePrincipal -or $externalAdmin.tenantId -ine $tenant -or
