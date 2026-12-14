@@ -200,13 +200,17 @@ function Invoke-WebRequest {
             if (-not ($state -ceq 'Disabled' -and $t.Failure -eq 'cleanup-readback')) {
                 $t.Resources[$id].properties.publicNetworkAccess = $state
             }
+            $headerOwner = [System.Net.Http.HttpResponseMessage]::new()
+            $headers = $headerOwner.Headers
+            [void]$headers.TryAddWithoutValidation('Azure-AsyncOperation',
+                $(if ($t.Failure -eq 'operation-url') { 'https://example.com/operation' } else {
+                    "https://management.azure.com$($t.Root)/providers/Microsoft.Sql/locations/westus3/serverAzureAsyncOperation/fixture?api-version=2023-08-01"
+                }))
             return @{
                 StatusCode = 202
                 Content = '{"operation":"UpsertLogicalServer"}'
-                Headers = @{ 'Azure-AsyncOperation' =
-                    @($(if ($t.Failure -eq 'operation-url') { 'https://example.com/operation' } else {
-                            "https://management.azure.com$($t.Root)/providers/Microsoft.Sql/locations/westus3/serverAzureAsyncOperation/fixture?api-version=2023-08-01"
-                        })) }
+                Headers = $headers
+                HeaderOwner = $headerOwner
             }
         }
         elseif ($id -ceq "$($t.Sql)/firewallRules/$($t.Rule)") {
@@ -516,7 +520,7 @@ try {
             $source -notmatch '_apis/build|Get-FileHash|Expand-Archive|zipdeploy') 'Delegate provenance and SCM rather than duplicating their implementations'
         Assert-True ($source -match 'for \(\$i = 0; \$i -lt 60; \$i\+\+\)' -and
             $source -match '\$i -lt 59.*Start-Sleep -Seconds 5') 'SQL network transitions have a bounded five-minute readback window'
-        Assert-True ($source.Contains("[string](@(`$response.Headers['Azure-AsyncOperation'])[0])")) 'Operation header indexed before string cast'
+        Assert-True ($source.Contains("Headers.TryGetValues('Azure-AsyncOperation'")) 'Operation header uses the real HTTP header collection API'
         Assert-True ($source -notmatch 'Start-Transcript|Write-Host|Write-Verbose|Write-Debug|Write-Output') 'No diagnostic data output'
     }
     Test-Case 'HTTP errors suppress remote bodies; settings readback failure stops deployment with SQL closed' {
