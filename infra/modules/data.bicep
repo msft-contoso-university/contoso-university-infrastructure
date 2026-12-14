@@ -30,9 +30,31 @@ resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
   tags: tags
 }
 
+resource sqlMasterDatabase 'Microsoft.Sql/servers/databases@2023-08-01' existing = {
+  parent: sqlServer
+  name: 'master'
+}
+
+resource sqlMasterDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-sql-master-to-law'
+  scope: sqlMasterDatabase
+  properties: {
+    workspaceId: logAnalyticsWorkspaceId
+    logs: [
+      {
+        category: 'SQLSecurityAuditEvents'
+        enabled: true
+      }
+    ]
+  }
+}
+
 resource sqlServerAuditingSettings 'Microsoft.Sql/servers/auditingSettings@2023-08-01' = {
   parent: sqlServer
   name: 'default'
+  dependsOn: [
+    sqlMasterDiagnostics
+  ]
   properties: {
     state: 'Enabled'
     isAzureMonitorTargetEnabled: true
@@ -83,9 +105,9 @@ resource sqlDatabaseAuditingSettings 'Microsoft.Sql/servers/databases/auditingSe
     isAzureMonitorTargetEnabled: true
     retentionDays: 90
     auditActionsAndGroups: [
-      'BATCH_COMPLETED_GROUP'
-      'SUCCESSFUL_DATABASE_AUTHENTICATION_GROUP'
-      'FAILED_DATABASE_AUTHENTICATION_GROUP'
+      'DATABASE_OBJECT_CHANGE_GROUP'
+      'DATABASE_PRINCIPAL_CHANGE_GROUP'
+      'DATABASE_ROLE_MEMBER_CHANGE_GROUP'
     ]
   }
 }
