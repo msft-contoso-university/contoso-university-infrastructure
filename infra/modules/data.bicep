@@ -22,6 +22,7 @@ param sqlAlertEmailAddresses array
   'P1'
 ])
 param sqlDatabaseSkuName string = 'GP_Gen5_2'
+param sqlDatabaseZoneRedundant bool = true
 
 var usePremiumSql = sqlDatabaseSkuName == 'P1'
 
@@ -125,7 +126,7 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   }
   properties: {
     maxSizeBytes: 2147483648
-    zoneRedundant: true
+    zoneRedundant: sqlDatabaseZoneRedundant
   }
   tags: tags
 }
