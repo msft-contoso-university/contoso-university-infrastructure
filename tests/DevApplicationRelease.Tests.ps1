@@ -105,7 +105,7 @@ function Reset-Fixture {
     ) }
     $t.Resources["$($t.Profile)/afdEndpoints"] = @{ value = @(
         @{ id = "$($t.Profile)/afdEndpoints/edge"; type = 'Microsoft.Cdn/profiles/afdEndpoints'; name = 'afd-dev/edge'
-            properties = @{ hostName = 'contoso-unique.z01.azurefd.net' } }
+            properties = @{ hostName = 'contoso-unique.generated.b01.azurefd.net' } }
     ) }
     $env:BUILD_SOURCEBRANCH = 'refs/heads/main'
     $env:SYSTEM_DEFINITIONID = '7'
@@ -339,7 +339,7 @@ try {
         $web = $t.Resources["$($t.Web)/config/appsettings/list"].properties
         $api = $t.Resources["$($t.Api)/config/appsettings/list"].properties
         Assert-True (-not $web.ContainsKey('URLAPI') -and
-            $web.AllowedHosts -ceq 'contoso-unique.z01.azurefd.net;web-hash.westus3-01.azurewebsites.net' -and
+            $web.AllowedHosts -ceq 'contoso-unique.generated.b01.azurefd.net;web-hash.westus3-01.azurewebsites.net' -and
             $web.Api__BaseUrl -ceq 'https://api-hash.westus3-01.azurewebsites.net/' -and
             $web.Api__Scope -ceq 'api://db36f240-838a-4ef2-839a-ed3fb19eab0e/.default') 'Frontend exact ARM-resolved hosting contract'
         Assert-True ($api.Authentication__FrontendClientId -ceq $t.FrontendClient -and
@@ -463,6 +463,12 @@ try {
         Reset-Fixture
         $t.Resources["$($t.Root)/providers/Microsoft.Cdn/profiles"].nextLink = 'https://untrusted.invalid/credential-marker'
         Assert-Failure 'Front Door discovery' -BeforeWrites
+        foreach ($hostName in @('azurefd.net', 'edge.azurefd.net.example.com', '-edge.azurefd.net',
+            'edge-.azurefd.net', 'edge..azurefd.net', 'edge_unsafe.azurefd.net')) {
+            Reset-Fixture
+            $global:devReleaseTest.Resources["$($global:devReleaseTest.Profile)/afdEndpoints"].value[0].properties.hostName = $hostName
+            Assert-Failure 'Front Door discovery' -BeforeWrites
+        }
     }
     Test-Case 'nonpublic/noncanonical runner addresses rejected before any cloud writes' {
         foreach ($ip in @('127.0.0.1', '10.0.0.1', '100.64.0.1', '192.0.2.1', '198.51.100.1',
