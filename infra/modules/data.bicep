@@ -10,6 +10,11 @@ param keyVaultPrivateDnsZoneId string
 param appServicePrivateDnsZoneId string
 param sqlEntraAdminLogin string
 param sqlEntraAdminObjectId string
+@allowed([
+  'Group'
+  'Application'
+])
+param sqlEntraAdminPrincipalType string = 'Group'
 param logAnalyticsWorkspaceId string
 param sqlAlertEmailAddresses array
 
@@ -20,7 +25,7 @@ resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
     administrators: {
       administratorType: 'ActiveDirectory'
       login: sqlEntraAdminLogin
-      principalType: 'Group'
+      principalType: sqlEntraAdminPrincipalType
       sid: sqlEntraAdminObjectId
       tenantId: subscription().tenantId
       azureADOnlyAuthentication: true

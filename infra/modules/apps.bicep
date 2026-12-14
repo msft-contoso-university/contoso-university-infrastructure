@@ -6,6 +6,8 @@ param appServiceIntegrationSubnetId string
 param frontendLinuxFxVersion string
 param apiLinuxFxVersion string
 param applicationInsightsName string
+@description('Keep false for the RG Contributor release identity; a separately authorized bootstrap grants the two resource-scoped telemetry roles.')
+param assignTelemetryRoles bool = true
 
 resource applicationInsights 'Microsoft.Insights/components@2020-02-02' existing = {
   name: applicationInsightsName
@@ -13,10 +15,6 @@ resource applicationInsights 'Microsoft.Insights/components@2020-02-02' existing
 
 var monitoringMetricsPublisherRoleId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')
 var telemetrySettings = [
-  {
-    name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING'
-    value: 'Authorization=AAD'
-  }
   {
     name: 'ApplicationInsightsAgent_EXTENSION_VERSION'
     value: '~3'
@@ -53,6 +51,12 @@ resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
   tags: tags
 }
 
+resource apiSqlIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
+  name: 'id-contoso-university-api-dev'
+  location: location
+  tags: tags
+}
+
 resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
   name: 'app-contoso-university-web-dev-wus2'
   location: location
@@ -70,6 +74,10 @@ resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
     siteConfig: {
       linuxFxVersion: frontendLinuxFxVersion
       appSettings: concat(telemetrySettings, [
+        {
+          name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING'
+          value: 'Authorization=AAD'
+        }
         {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
           value: applicationInsights.properties.ConnectionString
@@ -91,7 +99,10 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
   location: location
   kind: 'app,linux'
   identity: {
-    type: 'SystemAssigned'
+    type: 'SystemAssigned, UserAssigned'
+    userAssignedIdentities: {
+      '${apiSqlIdentity.id}': {}
+    }
   }
   properties: {
     serverFarmId: appServicePlan.id
@@ -103,6 +114,14 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
     siteConfig: {
       linuxFxVersion: apiLinuxFxVersion
       appSettings: concat(telemetrySettings, [
+        {
+          name: 'AZURE_CLIENT_ID'
+          value: apiSqlIdentity.properties.clientId
+        }
+        {
+          name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING'
+          value: 'Authorization=AAD;ClientId=${apiSqlIdentity.properties.clientId}'
+        }
         {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
           value: applicationInsights.properties.ConnectionString
@@ -119,7 +138,7 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
   tags: tags
 }
 
-resource frontendTelemetryPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+resource frontendTelemetryPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (assignTelemetryRoles) {
   scope: applicationInsights
   name: guid(applicationInsights.id, frontendSite.id, monitoringMetricsPublisherRoleId)
   properties: {
@@ -129,12 +148,12 @@ resource frontendTelemetryPublisher 'Microsoft.Authorization/roleAssignments@202
   }
 }
 
-resource apiTelemetryPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+resource apiTelemetryPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (assignTelemetryRoles) {
   scope: applicationInsights
   name: guid(applicationInsights.id, apiSite.id, monitoringMetricsPublisherRoleId)
   properties: {
     roleDefinitionId: monitoringMetricsPublisherRoleId
-    principalId: apiSite.identity.principalId
+    principalId: apiSqlIdentity.properties.principalId
     principalType: 'ServicePrincipal'
   }
 }
@@ -174,3 +193,5 @@ resource apiScmPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@20
 output frontendSiteId string = frontendSite.id
 output frontendSiteHostName string = '${frontendSite.name}.azurewebsites.net'
 output apiSiteId string = apiSite.id
+output apiSqlClientId string = apiSqlIdentity.properties.clientId
+output apiSqlPrincipalId string = apiSqlIdentity.properties.principalId

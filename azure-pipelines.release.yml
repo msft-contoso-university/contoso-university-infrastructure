@@ -4,6 +4,10 @@ trigger: none
 pr: none
 
 parameters:
+  - name: provisionDev
+    displayName: Provision Dev infrastructure only (application release is separate)
+    type: boolean
+    default: false
   - name: frontendBuildId
     displayName: Exact successful frontend main build ID
     type: string
@@ -18,8 +22,11 @@ pool:
 
 stages:
   - template: azure-pipelines.dev.yml
+  - ${{ if eq(parameters.provisionDev, true) }}:
+      - template: azure-pipelines.provision-dev.yml
   - stage: VerifyReleaseInputs
     displayName: Verify exact application release inputs
+    condition: and(succeeded(), eq('${{ parameters.provisionDev }}', 'False'))
     jobs:
       - job: VerifyPackages
         displayName: Validate provenance, eligibility, and package hashes
