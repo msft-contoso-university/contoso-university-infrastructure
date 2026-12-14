@@ -53,6 +53,17 @@ module apps 'modules/apps.bicep' = {
   }
 }
 
+module frontendEdge 'modules/frontend-edge.bicep' = {
+  name: 'contosoUniversityFrontendEdge'
+  scope: resourceGroup
+  params: {
+    privateLinkLocation: location
+    tags: tags
+    frontendSiteId: apps.outputs.frontendSiteId
+    frontendSiteHostName: apps.outputs.frontendSiteHostName
+  }
+}
+
 module data 'modules/data.bicep' = {
   name: 'contosoUniversityData'
   scope: resourceGroup
@@ -91,6 +102,7 @@ module loadTesting 'modules/load-testing.bicep' = {
 
 output resourceGroupId string = resourceGroup.id
 output frontendSiteId string = apps.outputs.frontendSiteId
+output frontendUrl string = frontendEdge.outputs.frontendUrl
 output apiSiteId string = apps.outputs.apiSiteId
 output sqlServerId string = data.outputs.sqlServerId
 output sqlDatabaseId string = data.outputs.sqlDatabaseId

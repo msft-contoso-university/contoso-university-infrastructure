@@ -83,13 +83,14 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   name: 'sqldb-university-dev'
   location: location
   sku: {
-    name: 'Basic'
-    tier: 'Basic'
-    capacity: 5
+    name: 'GP_Gen5_2'
+    tier: 'GeneralPurpose'
+    family: 'Gen5'
+    capacity: 2
   }
   properties: {
     maxSizeBytes: 2147483648
-    zoneRedundant: false
+    zoneRedundant: true
   }
   tags: tags
 }

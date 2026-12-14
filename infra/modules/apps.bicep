@@ -11,14 +11,15 @@ resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
   location: location
   kind: 'linux'
   sku: {
-    name: 'B1'
-    tier: 'Basic'
-    size: 'B1'
-    family: 'B'
-    capacity: 1
+    name: 'P1v3'
+    tier: 'PremiumV3'
+    size: 'P1v3'
+    family: 'P'
+    capacity: 2
   }
   properties: {
     reserved: true
+    zoneRedundant: true
   }
   tags: tags
 }
@@ -27,10 +28,15 @@ resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
   name: 'app-contoso-university-web-dev-wus2'
   location: location
   kind: 'app,linux'
+  identity: {
+    type: 'SystemAssigned'
+  }
   properties: {
     serverFarmId: appServicePlan.id
     httpsOnly: true
-    publicNetworkAccess: 'Enabled'
+    publicNetworkAccess: 'Disabled'
+    clientCertEnabled: true
+    clientCertMode: 'OptionalInteractiveUser'
     virtualNetworkSubnetId: appServiceIntegrationSubnetId
     siteConfig: {
       linuxFxVersion: frontendLinuxFxVersion
@@ -39,6 +45,7 @@ resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
       http20Enabled: true
       healthCheckPath: '/health'
       minTlsVersion: '1.2'
+      numberOfWorkers: 2
     }
   }
   tags: tags
@@ -55,6 +62,8 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
     serverFarmId: appServicePlan.id
     httpsOnly: true
     publicNetworkAccess: 'Disabled'
+    clientCertEnabled: true
+    clientCertMode: 'OptionalInteractiveUser'
     virtualNetworkSubnetId: appServiceIntegrationSubnetId
     siteConfig: {
       linuxFxVersion: apiLinuxFxVersion
@@ -63,6 +72,7 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
       http20Enabled: true
       healthCheckPath: '/health/live'
       minTlsVersion: '1.2'
+      numberOfWorkers: 2
     }
   }
   tags: tags
@@ -101,4 +111,5 @@ resource apiScmPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@20
 }
 
 output frontendSiteId string = frontendSite.id
+output frontendSiteHostName string = '${frontendSite.name}.azurewebsites.net'
 output apiSiteId string = apiSite.id
