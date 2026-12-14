@@ -230,6 +230,7 @@ try {
     Assert-DevGuid $releasePrincipal
     if ($releaseIdentity.location -cne 'westus3' -or $releaseIdentity.properties.tenantId -ine $tenant -or
         $claims.oid -ine $releasePrincipal) { throw 'Unexpected release identity.' }
+    [Console]::WriteLine('DEVVAL identity validated.')
 
     $sites = @{}
     $settings = @{}
@@ -259,6 +260,7 @@ try {
         if ($settings[$id] -isnot [hashtable]) { throw 'Missing app settings.' }
         $sites[$id] = $site
     }
+    [Console]::WriteLine('DEVVAL applications validated.')
     $identity = Invoke-DevArm $identityId '2023-01-31'
     Assert-DevResource $identity $identityId 'Microsoft.ManagedIdentity/userAssignedIdentities'
     Assert-DevGuid $identity.properties.clientId
@@ -292,6 +294,7 @@ try {
         $entraOnly.azureADOnlyAuthentication -isnot [bool] -or -not $entraOnly.azureADOnlyAuthentication) {
         throw 'SQL requires the approved Entra-only application administrator.'
     }
+    [Console]::WriteLine('DEVVAL SQL validated.')
     $db = Invoke-DevArm $dbId '2023-08-01'
     Assert-DevResource $db $dbId 'Microsoft.Sql/servers/databases'
     Assert-DevFirewall
