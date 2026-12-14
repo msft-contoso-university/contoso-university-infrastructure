@@ -5,6 +5,8 @@ $subject = Join-Path $PSScriptRoot '../scripts/Invoke-DevInfrastructure.ps1'
 $names = 'BUILD_SOURCEBRANCH', 'SYSTEM_DEFINITIONID', 'BUILD_BUILDID', 'CONTOSO_DEV_RELEASE_PRINCIPAL_ID'
 $saved = @{}
 foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
+$callerExitCode = Get-Variable -Name LASTEXITCODE -Scope Global -ErrorAction Ignore
+if ($null -ne $callerExitCode) { $savedExitCode = $callerExitCode.Value }
 
 function Assert-ProvisionTest {
     param([bool] $Condition, [string] $Message)
@@ -78,4 +80,9 @@ try {
     Write-Output 'All 5 Dev infrastructure provisioning cases passed.'
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+    if ($null -ne $callerExitCode) {
+        $global:LASTEXITCODE = $savedExitCode
+    } else {
+        Remove-Variable -Name LASTEXITCODE -Scope Global -ErrorAction Ignore
+    }
 }
