@@ -1,0 +1,37 @@
+name: Contoso-University-Dev-Release-$(Date:yyyyMMdd).$(Rev:r)
+
+trigger: none
+pr: none
+
+pool:
+  vmImage: ubuntu-24.04
+
+stages:
+  - stage: VerifyDevConnection
+    displayName: Verify scoped Dev workload identity
+    jobs:
+      - job: VerifyFederation
+        timeoutInMinutes: 10
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+          - task: AzureCLI@2
+            displayName: Verify federated Dev resource-group access
+            inputs:
+              azureSubscription: Contoso University Dev Azure
+              scriptType: pscore
+              scriptLocation: inlineScript
+              inlineScript: |
+                $ErrorActionPreference = 'Stop'
+                if ($env:BUILD_SOURCEBRANCH -cne 'refs/heads/main') {
+                  throw 'Dev releases must run from protected main.'
+                }
+                $account = az account show --output json | ConvertFrom-Json
+                if ($LASTEXITCODE -ne 0 -or
+                    $account.id -ne 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77' -or
+                    $account.tenantId -ne '16b3c013-d300-468d-ac64-7eda0820b6d3') {
+                  throw 'Federated connection authenticated to an unexpected Azure target.'
+                }
+                az group show --name rg-contoso-university-dev-wus2 --query '{name:name,location:location}' --output json
+                if ($LASTEXITCODE -ne 0) { throw 'Federated identity cannot read the Dev resource group.' }
