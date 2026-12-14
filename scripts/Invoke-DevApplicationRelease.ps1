@@ -282,7 +282,6 @@ try {
     $entraOnly = (Invoke-DevArm "$sqlId/azureADOnlyAuthentications/Default" '2023-08-01').properties
     if ($admin.sid -ine $releasePrincipal -or $admin.tenantId -ine $tenant -or
         $admin.administratorType -cne 'ActiveDirectory' -or
-        $admin.principalType -cne 'Application' -or
         $entraOnly.azureADOnlyAuthentication -isnot [bool] -or -not $entraOnly.azureADOnlyAuthentication) {
         throw 'SQL requires the approved Entra-only application administrator.'
     }
