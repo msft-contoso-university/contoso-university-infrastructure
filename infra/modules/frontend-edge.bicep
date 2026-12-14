@@ -4,6 +4,7 @@ param privateLinkLocation string
 param tags object
 param frontendSiteId string
 param frontendSiteHostName string
+param logAnalyticsWorkspaceId string
 
 resource frontDoorProfile 'Microsoft.Cdn/profiles@2024-02-01' = {
   name: 'afd-contoso-university-dev-wus2'
@@ -11,8 +12,25 @@ resource frontDoorProfile 'Microsoft.Cdn/profiles@2024-02-01' = {
   sku: {
     name: 'Premium_AzureFrontDoor'
   }
+  identity: {
+    type: 'SystemAssigned'
+  }
   properties: {}
   tags: tags
+}
+
+resource frontDoorDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: frontDoorProfile
+  name: 'diag-frontdoor-to-law'
+  properties: {
+    workspaceId: logAnalyticsWorkspaceId
+    logs: [
+      {
+        category: 'FrontdoorAccessLog'
+        enabled: true
+      }
+    ]
+  }
 }
 
 resource frontDoorEndpoint 'Microsoft.Cdn/profiles/afdEndpoints@2024-02-01' = {

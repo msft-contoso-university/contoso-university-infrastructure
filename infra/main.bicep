@@ -61,6 +61,7 @@ module frontendEdge 'modules/frontend-edge.bicep' = {
     tags: tags
     frontendSiteId: apps.outputs.frontendSiteId
     frontendSiteHostName: apps.outputs.frontendSiteHostName
+    logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
   }
 }
 

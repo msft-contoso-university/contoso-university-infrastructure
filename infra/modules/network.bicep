@@ -50,7 +50,7 @@ resource appServicePrivateDnsZone 'Microsoft.Network/privateDnsZones@2018-09-01'
 }
 
 resource sqlPrivateDnsZone 'Microsoft.Network/privateDnsZones@2018-09-01' = {
-  name: 'privatelink.${environment().suffixes.sqlServerHostname}'
+  name: 'privatelink${environment().suffixes.sqlServerHostname}'
   location: 'global'
   tags: tags
 }

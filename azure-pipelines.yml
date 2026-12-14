@@ -17,32 +17,44 @@ steps:
     clean: true
     persistCredentials: false
 
+  - task: PowerShell@2
+    displayName: Verify release package fail-closed behavior
+    inputs:
+      targetType: filePath
+      filePath: scripts/Test-ReleasePackageRegression.ps1
+      pwsh: true
+
   - bash: |
       set -euo pipefail
       az bicep install --version v0.49.2
       az bicep lint --file infra/main.bicep
-      az bicep build --file infra/main.bicep --stdout > /dev/null
+      az bicep build --file infra/main.bicep --stdout > "$AGENT_TEMPDIRECTORY/compiled-infra.json"
+      python tests/sql-security-tests.py
+      python scripts/sql-security-check.py "$AGENT_TEMPDIRECTORY/compiled-infra.json"
+      python tests/sql-security-compiled-mutations.py < "$AGENT_TEMPDIRECTORY/compiled-infra.json"
     displayName: Lint and compile Bicep
 
-  - task: UsePythonVersion@0
+  - task: PowerShell@2
+    displayName: Verify infrastructure policy gate fail-closed behavior
     inputs:
-      versionSpec: '3.12'
-    displayName: Select Python for Checkov
+      targetType: filePath
+      filePath: tests/Test-BicepPolicy.Tests.ps1
+      pwsh: true
 
-  - bash: |
-      set -euo pipefail
-      python -m venv "$AGENT_TEMPDIRECTORY/checkov"
-      scanner="$AGENT_TEMPDIRECTORY/checkov/bin/python"
-      "$scanner" -m pip install --disable-pip-version-check 'checkov==3.4.14'
-      "$scanner" -m checkov.main -d infra --framework bicep --output cli
-    displayName: Enforce Bicep policy with Checkov
-
-  # Evaluation only; the Checkov step above remains the blocking security gate.
-  - task: MicrosoftSecurityDevOps@1
-    displayName: Evaluate Template Analyzer against Bicep
-    condition: always()
+  - task: PowerShell@2
+    displayName: Enforce Azure infrastructure security with PSRule
     inputs:
-      tools: 'templateanalyzer'
-      break: false
-      publish: true
-      artifactName: 'TemplateAnalyzerEvaluation'
+      targetType: inline
+      pwsh: true
+      script: |
+        $ErrorActionPreference = 'Stop'
+        $modulePath = Join-Path $env:AGENT_TEMPDIRECTORY 'psrule-modules'
+        New-Item -ItemType Directory -Force -Path $modulePath | Out-Null
+        Register-PSRepository -Name ContosoApprovedFeed -SourceLocation 'https://packagefeedproxy.microsoft.io/powershell/v2' -InstallationPolicy Trusted
+        Save-Module -Name PSRule -RequiredVersion '2.9.0' -Repository ContosoApprovedFeed -Path $modulePath
+        Save-Module -Name PSRule.Rules.Azure -RequiredVersion '1.47.0' -Repository ContosoApprovedFeed -Path $modulePath
+        $env:PSModulePath = $modulePath + [IO.Path]::PathSeparator + $env:PSModulePath
+        $env:PATH = (Join-Path $HOME '.azure/bin') + [IO.Path]::PathSeparator + $env:PATH
+        Import-Module PSRule -RequiredVersion '2.9.0'
+        Import-Module PSRule.Rules.Azure -RequiredVersion '1.47.0'
+        & ./scripts/Test-BicepPolicy.ps1
