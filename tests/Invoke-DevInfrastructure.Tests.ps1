@@ -64,8 +64,8 @@ function az {
 
 try {
     $parameterText = Get-Content -Raw $parameters
-    Assert-ProvisionTest ($parameterText -match '(?m)^param appServicePlanZoneRedundant = false$') 'Dev App Service plan must be non-zone-redundant'
-    Assert-ProvisionTest ($parameterText -match '(?m)^param sqlDatabaseZoneRedundant = false$') 'Dev SQL database must be non-zone-redundant'
+    Assert-ProvisionTest ($parameterText -match '(?m)^param appServicePlanZoneRedundant = false\s*$') 'Dev App Service plan must be non-zone-redundant'
+    Assert-ProvisionTest ($parameterText -match '(?m)^param sqlDatabaseZoneRedundant = false\s*$') 'Dev SQL database must be non-zone-redundant'
 
     $env:BUILD_SOURCEBRANCH = 'refs/heads/main'
     $env:SYSTEM_DEFINITIONID = '7'
