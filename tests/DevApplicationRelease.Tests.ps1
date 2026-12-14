@@ -390,7 +390,7 @@ try {
                 'pna' { $t.Resources[$t.Sql].properties.publicNetworkAccess = 'Enabled' }
                 'linux' { $t.Resources["$($t.Api)/config/web"].properties.linuxFxVersion = 'DOTNETCORE|8.0' }
                 'basic' { $t.Resources["$($t.Web)/basicPublishingCredentialsPolicies/scm"].properties.allow = $true }
-                'admin' { $t.Resources[$t.Sql].properties.administrators.principalType = 'Group' }
+                'admin' { $t.Resources["$($t.Sql)/administrators/ActiveDirectory"].properties.principalType = 'Group' }
                 'sql-auth' { $t.Resources["$($t.Sql)/azureADOnlyAuthentications/Default"].properties.azureADOnlyAuthentication = $false }
             }
             Assert-Failure 'Azure target and identity validation' -BeforeWrites
@@ -404,7 +404,7 @@ try {
                 'token-oid' { $t.Resources[$t.ReleaseIdentity].properties.principalId = $t.FrontendPrincipal }
                 'identity-id' { $t.Resources[$t.ReleaseIdentity].id = $t.ReleaseIdentity.Replace('wus3', 'wus2') }
                 'identity-location' { $t.Resources[$t.ReleaseIdentity].location = 'westus2' }
-                'sql-admin-sid' { $t.Resources[$t.Sql].properties.administrators.sid = $t.FrontendPrincipal }
+                'sql-admin-sid' { $t.Resources["$($t.Sql)/administrators/ActiveDirectory"].properties.sid = $t.FrontendPrincipal }
             }
             Assert-Failure 'Azure target and identity validation' -BeforeWrites
         }
