@@ -36,6 +36,41 @@ steps:
       versionSpec: '3.12'
     displayName: Select Python for SQL policy checks
 
+  - task: PowerShell@2
+    displayName: Verify independent Dev deployment network recovery
+    inputs:
+      targetType: filePath
+      filePath: tests/Restore-DevDeploymentNetwork.Tests.ps1
+      pwsh: true
+
+  - task: PowerShell@2
+    displayName: Verify protected same-run network snapshot
+    inputs:
+      targetType: filePath
+      filePath: tests/Export-DevDeploymentNetwork.Tests.ps1
+      pwsh: true
+
+  - task: PowerShell@2
+    displayName: Verify Dev-only source and schema artifact integrity
+    inputs:
+      targetType: filePath
+      filePath: tests/DevReleasePackage.Tests.ps1
+      pwsh: true
+
+  - task: PowerShell@2
+    displayName: Verify narrowly scoped runtime access bootstrap
+    inputs:
+      targetType: filePath
+      filePath: tests/Initialize-DevRuntimeAccess.Tests.ps1
+      pwsh: true
+
+  - task: PowerShell@2
+    displayName: Verify Dev application orchestration and SQL cleanup
+    inputs:
+      targetType: filePath
+      filePath: tests/DevApplicationRelease.Tests.ps1
+      pwsh: true
+
   - bash: |
       set -euo pipefail
       az bicep install --version v0.49.2

@@ -1,3 +1,11 @@
+parameters:
+  - name: provisionDev
+    type: boolean
+    default: false
+  - name: deployDev
+    type: boolean
+    default: false
+
 stages:
   - stage: VerifyDevConnection
     displayName: Verify scoped Dev workload identity
@@ -18,6 +26,9 @@ stages:
               scriptLocation: inlineScript
               inlineScript: |
                 $ErrorActionPreference = 'Stop'
+                if ($env:PROVISION_DEV -eq 'True' -and $env:DEPLOY_DEV -eq 'True') {
+                  throw 'Infrastructure provisioning and application deployment are separate release waves.'
+                }
                 if ($env:BUILD_SOURCEBRANCH -cne 'refs/heads/main') {
                   throw 'Dev releases must run from protected main.'
                 }
@@ -29,3 +40,6 @@ stages:
                 }
                 az group show --name rg-contoso-university-dev-wus2 --query '{name:name,location:location}' --output json
                 if ($LASTEXITCODE -ne 0) { throw 'Federated identity cannot read the Dev resource group.' }
+            env:
+              PROVISION_DEV: ${{ parameters.provisionDev }}
+              DEPLOY_DEV: ${{ parameters.deployDev }}

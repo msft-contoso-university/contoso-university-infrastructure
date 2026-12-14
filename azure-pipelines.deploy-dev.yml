@@ -1,0 +1,139 @@
+parameters:
+  - name: frontendBuildId
+    type: string
+  - name: backendBuildId
+    type: string
+  - name: frontendClientId
+    type: string
+
+stages:
+  - stage: ReleaseDevApplications
+    displayName: Release immutable Contoso University Dev applications
+    dependsOn: VerifyReleaseInputs
+    lockBehavior: sequential
+    jobs:
+      - deployment: DeployApplications
+        environment: Development
+        timeoutInMinutes: 45
+        cancelTimeoutInMinutes: 10
+        pool:
+          vmImage: windows-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  clean: true
+                  persistCredentials: false
+                - download: none
+                - task: DownloadPipelineArtifact@2
+                  displayName: Download exact frontend candidate
+                  inputs:
+                    buildType: specific
+                    project: $(System.TeamProject)
+                    definition: 2
+                    buildVersionToDownload: specific
+                    pipelineId: ${{ parameters.frontendBuildId }}
+                    artifactName: frontend-package-validation-${{ parameters.frontendBuildId }}
+                    targetPath: $(Pipeline.Workspace)\frontend-package
+                - task: DownloadPipelineArtifact@2
+                  displayName: Download exact backend candidate
+                  inputs:
+                    buildType: specific
+                    project: $(System.TeamProject)
+                    definition: 3
+                    buildVersionToDownload: specific
+                    pipelineId: ${{ parameters.backendBuildId }}
+                    artifactName: backend-package-validation-${{ parameters.backendBuildId }}
+                    targetPath: $(Pipeline.Workspace)\backend-package
+                - task: AzureCLI@2
+                  displayName: Capture original restrictions before any network mutation
+                  inputs:
+                    azureSubscription: Contoso University Dev Azure
+                    scriptType: pscore
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      & ./scripts/Export-DevDeploymentNetwork.ps1 `
+                        -SnapshotPath "$(Pipeline.Workspace)/dev-network.json"
+                - task: PublishPipelineArtifact@1
+                  displayName: Preserve same-run recovery snapshot before deployment
+                  inputs:
+                    targetPath: $(Pipeline.Workspace)/dev-network.json
+                    artifact: DevNetworkSnapshot
+                - pwsh: 'Write-Host "##vso[task.setvariable variable=available;isOutput=true]true"'
+                  name: SnapshotReady
+                  displayName: Mark recovery snapshot available
+                - task: AzureCLI@2
+                  displayName: Reverify candidates, initialize schema and deploy Dev
+                  inputs:
+                    azureSubscription: Contoso University Dev Azure
+                    scriptType: pscore
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      & ./scripts/Invoke-DevApplicationRelease.ps1 `
+                        -FrontendBuildId $env:FRONTEND_BUILD_ID `
+                        -BackendBuildId $env:BACKEND_BUILD_ID `
+                        -FrontendClientId $env:FRONTEND_CLIENT_ID `
+                        -PackageRoot $env:PIPELINE_WORKSPACE
+                  env:
+                    FRONTEND_BUILD_ID: ${{ parameters.frontendBuildId }}
+                    BACKEND_BUILD_ID: ${{ parameters.backendBuildId }}
+                    FRONTEND_CLIENT_ID: ${{ parameters.frontendClientId }}
+                    PIPELINE_WORKSPACE: $(Pipeline.Workspace)
+                    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+                    SYSTEM_COLLECTIONURI: $(System.CollectionUri)
+                    SYSTEM_TEAMPROJECTID: $(System.TeamProjectId)
+                - task: AzureCLI@2
+                  displayName: Close deployment ingress even after failure or cancellation
+                  condition: always()
+                  inputs:
+                    azureSubscription: Contoso University Dev Azure
+                    scriptType: pscore
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      $snapshot = "$(Pipeline.Workspace)/dev-network.json"
+                      if (Test-Path -LiteralPath $snapshot) {
+                        & ./scripts/Restore-DevDeploymentNetwork.ps1 -AccessRestrictionsSnapshotPath $snapshot
+                      } else {
+                        & ./scripts/Restore-DevDeploymentNetwork.ps1
+                      }
+      - job: RecoverDeploymentNetwork
+        displayName: Independently verify closed ingress on a fresh agent
+        dependsOn: DeployApplications
+        condition: always()
+        timeoutInMinutes: 15
+        cancelTimeoutInMinutes: 10
+        pool:
+          vmImage: ubuntu-24.04
+        variables:
+          SnapshotAvailable: $[ dependencies.DeployApplications.outputs['DeployApplications.SnapshotReady.available'] ]
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+          - task: DownloadPipelineArtifact@2
+            displayName: Retrieve only this run's protected predeployment snapshot
+            condition: eq(variables['SnapshotAvailable'], 'true')
+            inputs:
+              buildType: current
+              artifactName: DevNetworkSnapshot
+              targetPath: $(Pipeline.Workspace)/dev-recovery
+          - task: AzureCLI@2
+            displayName: Recover public access without depending on the deployment agent
+            condition: always()
+            inputs:
+              azureSubscription: Contoso University Dev Azure
+              scriptType: pscore
+              scriptLocation: inlineScript
+              inlineScript: |
+                $snapshot = "$(Pipeline.Workspace)/dev-recovery/dev-network.json"
+                if (Test-Path -LiteralPath $snapshot) {
+                  & ./scripts/Restore-DevDeploymentNetwork.ps1 -AccessRestrictionsSnapshotPath $snapshot
+                } else {
+                  & ./scripts/Restore-DevDeploymentNetwork.ps1
+                  if ($env:SNAPSHOT_AVAILABLE -eq 'true') {
+                    throw 'Ingress was closed, but the required same-run snapshot could not be restored.'
+                  }
+                }
+            env:
+              SNAPSHOT_AVAILABLE: $(SnapshotAvailable)

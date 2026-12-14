@@ -19,7 +19,9 @@ param(
     [string] $BuildMetadataPath,
 
     [Parameter(Mandatory)]
-    [string] $PackageDirectory
+    [string] $PackageDirectory,
+
+    [switch] $Dev
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +42,11 @@ if ($build.id -cne $BuildId -or $build.definition.id -cne $PipelineId -or
 if ($build.status -cne 'completed' -or $build.result -cne 'succeeded' -or
     $build.sourceBranch -cne 'refs/heads/main') {
     throw 'Promotion requires a successful, completed main build.'
+}
+if ($Dev -and ($build.repository -isnot [System.Collections.IDictionary] -or
+    $build.repository.type -cne 'GitHub' -or
+    $build.repository.id -ine "TeplrGuy/contoso-university-$Application")) {
+    throw 'Dev candidate build does not belong to the authorized GitHub repository.'
 }
 
 $manifest = Get-Content -LiteralPath (Join-Path $PackageDirectory 'manifest.json') -Raw |
@@ -62,6 +69,31 @@ $archivePath = Join-Path $PackageDirectory $archiveName
 $digest = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
 if ($manifest.sha256 -isnot [string] -or $manifest.sha256 -ine $digest) {
     throw 'Package SHA-256 does not match the manifest.'
+}
+if ($Dev -and $Application -eq 'backend') {
+    if ($manifest.allowedEnvironment -cne 'Dev' -or
+        $manifest.productionEligible -isnot [bool] -or $manifest.productionEligible -or
+        $manifest.repository -cne 'TeplrGuy/contoso-university-backend' -or
+        $manifest.sourceBranch -cne 'refs/heads/main') {
+        throw 'Backend candidate is not an explicit protected-main Dev-only release.'
+    }
+    $paths = @('database/001-dev-baseline.sql', 'database/002-dev-synthetic-records.sql',
+        'database/003-dev-runtime-access.sql')
+    if ($manifest.schemaScripts -isnot [array] -or $manifest.schemaScripts.Count -ne $paths.Count) {
+        throw 'Backend candidate must contain exactly the three reviewed schema script hashes.'
+    }
+    foreach ($path in $paths) {
+        $entries = @($manifest.schemaScripts | Where-Object { $_.path -ceq $path })
+        if ($entries.Count -ne 1 -or $entries[0].sha256 -isnot [string] -or
+            $entries[0].sha256 -cnotmatch '^[0-9a-f]{64}$') {
+            throw 'Backend schema manifest contains missing, duplicate or invalid entries.'
+        }
+        $file = Get-Item -LiteralPath (Join-Path $PackageDirectory $path)
+        if ($file.PSIsContainer -or $file.LinkType -or
+            (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ine $entries[0].sha256) {
+            throw 'Backend schema script does not match its immutable manifest hash.'
+        }
+    }
 }
 
 [pscustomobject]@{
