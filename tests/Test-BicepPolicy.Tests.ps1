@@ -17,6 +17,7 @@ $pass = @(
     [pscustomobject]@{ RuleName = 'Azure.SQL.VAScan'; Outcome = 'Pass' }
     [pscustomobject]@{ RuleName = 'Azure.VNET.UseNSGs'; Outcome = 'Pass' }
     [pscustomobject]@{ RuleName = 'Azure.VNET.PrivateSubnet'; Outcome = 'Pass' }
+    [pscustomobject]@{ RuleName = 'Azure.NSG.LateralTraversal'; Outcome = 'Pass' }
     [pscustomobject]@{ RuleName = 'Azure.AppInsights.LocalAuth'; Outcome = 'Pass' }
 )
 

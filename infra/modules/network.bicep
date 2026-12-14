@@ -82,6 +82,20 @@ resource privateEndpointNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01'
           destinationPortRange: '*'
         }
       }
+      // NSGs are stateful: replies to allowed inbound connections remain permitted.
+      {
+        name: 'DenyPrivateEndpointLateralOutbound'
+        properties: {
+          priority: 200
+          direction: 'Outbound'
+          access: 'Deny'
+          protocol: '*'
+          sourceAddressPrefix: privateEndpointSubnetCidr
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'VirtualNetwork'
+          destinationPortRange: '*'
+        }
+      }
     ]
   }
 }

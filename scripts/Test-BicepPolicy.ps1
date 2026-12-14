@@ -19,6 +19,7 @@ foreach ($requiredRule in @(
     'Azure.SQL.VAScan'
     'Azure.VNET.UseNSGs'
     'Azure.VNET.PrivateSubnet'
+    'Azure.NSG.LateralTraversal'
     'Azure.AppInsights.LocalAuth'
 )) {
     if (-not @($results | Where-Object { $_.RuleName -eq $requiredRule }).Count) {
