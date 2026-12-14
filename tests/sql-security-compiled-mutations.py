@@ -24,6 +24,7 @@ server_audit = by_type[checker.SERVER + checker.AUDIT]
 database_audit = by_type[checker.DATABASE + checker.AUDIT]
 server_alert = by_type[checker.SERVER + checker.ALERT]
 database_alert = by_type[checker.DATABASE + checker.ALERT]
+express_va = by_type[checker.EXPRESS_VA]
 diagnostics = {checker.diagnostic_scope(resource["scope"]): i
                for i, resource in enumerate(items)
                if resource["type"].lower() == checker.DIAGNOSTIC}
@@ -44,7 +45,11 @@ for index, label in ((master_diag, "master diagnostic"), (database_diag, "databa
     cases.extend([(index, label + " disabled", "diagnostic", False),
                   (index, label + " wrong scope", "scope", "[resourceId('Microsoft.Sql/servers/databases', 'unrelated', 'other')]")])
 cases.extend([(database_alert, "database alert missing", "remove", None),
-              (database_alert, "database alert wrong parent", "name", "unrelated/other/Default")])
+              (database_alert, "database alert wrong parent", "name", "unrelated/other/Default"),
+              (express_va, "Express VA missing", "remove", None),
+              (express_va, "Express VA disabled", "state", "Disabled"),
+              (express_va, "Express VA alert dependency missing", "dependsOn",
+               [item for item in items[express_va]["dependsOn"] if checker.ALERT not in item.lower()])])
 
 for index, label, key, value in cases:
     mutated = copy.deepcopy(template)
@@ -52,7 +57,7 @@ for index, label, key, value in cases:
     target = target_items[index]
     if key == "remove":
         del target_items[index]
-    elif key == "scope" or key == "name":
+    elif key in ("scope", "name", "dependsOn"):
         target[key] = value
     elif key == "diagnostic":
         next(log for log in target["properties"]["logs"]

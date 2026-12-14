@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check compiled ARM SQL auditing and alert controls; input is a file or stdin.
+"""Check compiled ARM SQL auditing, alert and Express assessment controls.
 
 Usage: python scripts\\sql-security-check.py compiled.json
        az bicep build --file infra\\main.bicep --stdout | python scripts\\sql-security-check.py -
@@ -24,8 +24,9 @@ DIAGNOSTIC = "microsoft.insights/diagnosticsettings"
 DEPLOYMENT = "microsoft.resources/deployments"
 AUDIT = "/auditingsettings"
 ALERT = "/securityalertpolicies"
+EXPRESS_VA = SERVER + "/sqlvulnerabilityassessments"
 CHECKED = {SERVER, DATABASE, SERVER + AUDIT, DATABASE + AUDIT,
-           SERVER + ALERT, DATABASE + ALERT}
+           SERVER + ALERT, DATABASE + ALERT, EXPRESS_VA}
 STRING = r"'(?:[^']|'')*'"
 ARGUMENTS = re.compile(rf"^\s*{STRING}(?:\s*,\s*{STRING})*\s*$")
 
@@ -133,7 +134,7 @@ def check(template):
                 segments = resource_name.lower().split("/")
                 expected = {SERVER: 1, DATABASE: 2, SERVER + AUDIT: 2,
                             SERVER + ALERT: 2, DATABASE + AUDIT: 3,
-                            DATABASE + ALERT: 3}[kind]
+                            DATABASE + ALERT: 3, EXPRESS_VA: 2}[kind]
                 if len(segments) != expected or not all(segments):
                     raise Unsupported("resource name has an invalid number of segments")
                 key = tuple(segments)
@@ -166,11 +167,18 @@ def check(template):
             if kind.endswith(AUDIT):
                 if props.get("isAzureMonitorTargetEnabled") is not True:
                     fail(loc, "isAzureMonitorTargetEnabled must be true")
-            else:
+            elif kind.endswith(ALERT):
                 if props.get("disabledAlerts") != []:
                     fail(loc, "disabledAlerts must be an empty array")
                 if props.get("emailAccountAdmins") is not True:
                     fail(loc, "emailAccountAdmins must be true")
+            elif kind == EXPRESS_VA:
+                # The compiler emits resourceId() with literal arguments for the alert policy.
+                dependencies = resource.get("dependsOn")
+                alert_id = f"[resourceid('{SERVER + ALERT}', '{parent[0]}', 'default')]"
+                if not isinstance(dependencies, list) or not any(
+                        isinstance(item, str) and item.lower() == alert_id for item in dependencies):
+                    fail(loc, "Express VA must depend on the same server's default security alert policy")
 
         def verify_diagnostic(scope):
             matches = diagnostics.get(scope, [])
@@ -189,6 +197,7 @@ def check(template):
         for server in sorted(servers):
             verify_control(SERVER + AUDIT, server, "server")
             verify_control(SERVER + ALERT, server, "server")
+            verify_control(EXPRESS_VA, server, "server")
             verify_diagnostic(server + ("master",))
         for database in sorted(databases):
             if database[:1] not in servers:

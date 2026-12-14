@@ -21,6 +21,9 @@ param sqlEntraAdminObjectId string
 @description('Approved notification recipients for SQL threat-detection alerts. Supply through protected deployment parameters.')
 param sqlAlertEmailAddresses array
 
+@description('Approved source CIDRs of private deployment runner subnets. Leave empty until runner networking is approved.')
+param privateRunnerSubnetCidrs array = []
+
 param tags object = {
   application: 'Contoso University'
   environment: 'dev'
@@ -38,6 +41,7 @@ module network 'modules/network.bicep' = {
   scope: resourceGroup
   params: {
     tags: tags
+    privateRunnerSubnetCidrs: privateRunnerSubnetCidrs
   }
 }
 
@@ -48,6 +52,7 @@ module apps 'modules/apps.bicep' = {
     location: location
     tags: tags
     appServiceIntegrationSubnetId: network.outputs.appServiceIntegrationSubnetId
+    applicationInsightsName: monitoring.outputs.applicationInsightsName
     frontendLinuxFxVersion: frontendLinuxFxVersion
     apiLinuxFxVersion: apiLinuxFxVersion
   }

@@ -35,6 +35,8 @@ def fixture():
         control("Microsoft.Sql/servers/databases/securityAlertPolicies", "school/students/Default", copy.deepcopy(alert)),
         diagnostic("master"),
         diagnostic("students"),
+        control("Microsoft.Sql/servers/sqlVulnerabilityAssessments", "school/default", {"state": "Enabled"})
+        | {"dependsOn": ["[resourceId('Microsoft.Sql/servers/securityAlertPolicies', 'school', 'Default')]"]},
     ]}
     return {"resources": [{"type": "Microsoft.Resources/deployments", "name": "data",
                            "properties": {"template": module}}]}
@@ -60,6 +62,7 @@ class SqlSecurityTests(unittest.TestCase):
             (5, "state", "Disabled", "state must be Enabled"),
             (5, "disabledAlerts", ["Sql_Injection"], "disabledAlerts"),
             (5, "emailAccountAdmins", False, "emailAccountAdmins"),
+            (8, "state", "Disabled", "state must be Enabled"),
         ]
         for index, key, value, expected in cases:
             with self.subTest(resource=index, property=key):
@@ -84,7 +87,7 @@ class SqlSecurityTests(unittest.TestCase):
                     self.assertTrue(checker.check(document))
 
     def test_missing_and_unrelated_policies_do_not_satisfy_parent(self):
-        for index in (2, 3, 4, 5):
+        for index in (2, 3, 4, 5, 8):
             for operation in ("missing", "wrong-server", "wrong-name"):
                 with self.subTest(resource=index, operation=operation):
                     document = fixture()
@@ -96,6 +99,13 @@ class SqlSecurityTests(unittest.TestCase):
                         raw[0 if operation == "wrong-server" else -1] = "other"
                         items[index]["name"] = "/".join(raw)
                     self.assertTrue(checker.check(document))
+
+    def test_express_assessment_requires_same_server_alert_dependency(self):
+        for dependencies in ([], ["[resourceId('Microsoft.Sql/servers/securityAlertPolicies', 'other', 'Default')]"]):
+            with self.subTest(dependencies=dependencies):
+                document = fixture()
+                resources(document)[8]["dependsOn"] = dependencies
+                self.assertIn("Express VA must depend", "\n".join(checker.check(document)))
 
     def test_wrong_database_policy_does_not_satisfy_database(self):
         document = fixture()

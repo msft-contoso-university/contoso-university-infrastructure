@@ -22,9 +22,10 @@ resource applicationInsights 'Microsoft.Insights/components@2020-02-02' = {
   properties: {
     Application_Type: 'web'
     WorkspaceResourceId: logAnalyticsWorkspace.id
+    DisableLocalAuth: true
   }
   tags: tags
 }
 
 output logAnalyticsWorkspaceId string = logAnalyticsWorkspace.id
-output applicationInsightsId string = applicationInsights.id
+output applicationInsightsName string = applicationInsights.name

@@ -30,6 +30,15 @@ resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
   tags: tags
 }
 
+// Private endpoint NSGs allow SQL on TCP 1433, not the Redirect port range.
+resource sqlServerConnectionPolicy 'Microsoft.Sql/servers/connectionPolicies@2023-08-01' = {
+  parent: sqlServer
+  name: 'Default'
+  properties: {
+    connectionType: 'Proxy'
+  }
+}
+
 resource sqlMasterDatabase 'Microsoft.Sql/servers/databases@2023-08-01' existing = {
   parent: sqlServer
   name: 'master'
@@ -75,6 +84,19 @@ resource sqlServerSecurityAlertPolicy 'Microsoft.Sql/servers/securityAlertPolici
     disabledAlerts: []
     emailAccountAdmins: true
     emailAddresses: sqlAlertEmailAddresses
+  }
+}
+
+// Express VA uses Microsoft-managed storage and requires Defender for Azure SQL
+// to be enabled on the subscription before deployment.
+resource sqlServerVulnerabilityAssessment 'Microsoft.Sql/servers/sqlVulnerabilityAssessments@2023-08-01' = {
+  parent: sqlServer
+  name: 'default'
+  dependsOn: [
+    sqlServerSecurityAlertPolicy
+  ]
+  properties: {
+    state: 'Enabled'
   }
 }
 

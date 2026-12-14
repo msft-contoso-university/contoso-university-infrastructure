@@ -14,6 +14,10 @@ $policyScript = Join-Path $PSScriptRoot '..\scripts\Test-BicepPolicy.ps1'
 $pass = @(
     [pscustomobject]@{ RuleName = 'Azure.SQL.Auditing'; Outcome = 'Pass' }
     [pscustomobject]@{ RuleName = 'Azure.SQL.AADOnly'; Outcome = 'Pass' }
+    [pscustomobject]@{ RuleName = 'Azure.SQL.VAScan'; Outcome = 'Pass' }
+    [pscustomobject]@{ RuleName = 'Azure.VNET.UseNSGs'; Outcome = 'Pass' }
+    [pscustomobject]@{ RuleName = 'Azure.VNET.PrivateSubnet'; Outcome = 'Pass' }
+    [pscustomobject]@{ RuleName = 'Azure.AppInsights.LocalAuth'; Outcome = 'Pass' }
 )
 
 function Test-PolicyCase {
@@ -40,5 +44,7 @@ Test-PolicyCase -Name 'failing rule blocks' -Results ($pass + @(
     [pscustomobject]@{ RuleName = 'Azure.Example'; Outcome = 'Fail'; TargetName = 'example'; Reason = 'example' }
 )) -ShouldFail $true
 Test-PolicyCase -Name 'no results blocks' -Results @() -ShouldFail $true
-Test-PolicyCase -Name 'missing required rule blocks' -Results @($pass[0]) -ShouldFail $true
+foreach ($rule in $pass.RuleName) {
+    Test-PolicyCase -Name "missing $rule blocks" -Results @($pass | Where-Object RuleName -ne $rule) -ShouldFail $true
+}
 Test-PolicyCase -Name 'scanner error blocks' -Results @() -ShouldFail $true -ScannerError $true

@@ -5,6 +5,35 @@ param tags object
 param appServiceIntegrationSubnetId string
 param frontendLinuxFxVersion string
 param apiLinuxFxVersion string
+param applicationInsightsName string
+
+resource applicationInsights 'Microsoft.Insights/components@2020-02-02' existing = {
+  name: applicationInsightsName
+}
+
+var monitoringMetricsPublisherRoleId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')
+var telemetrySettings = [
+  {
+    name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING'
+    value: 'Authorization=AAD'
+  }
+  {
+    name: 'ApplicationInsightsAgent_EXTENSION_VERSION'
+    value: '~3'
+  }
+  {
+    name: 'XDT_MicrosoftApplicationInsights_Mode'
+    value: 'recommended'
+  }
+  {
+    name: 'XDT_MicrosoftApplicationInsights_PreemptSdk'
+    value: '1'
+  }
+  {
+    name: 'APPINSIGHTS_JAVASCRIPT_ENABLED'
+    value: 'false'
+  }
+]
 
 resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
   name: 'asp-contoso-university-dev-wus2'
@@ -40,6 +69,12 @@ resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
     virtualNetworkSubnetId: appServiceIntegrationSubnetId
     siteConfig: {
       linuxFxVersion: frontendLinuxFxVersion
+      appSettings: concat(telemetrySettings, [
+        {
+          name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
+          value: applicationInsights.properties.ConnectionString
+        }
+      ])
       alwaysOn: true
       ftpsState: 'Disabled'
       http20Enabled: true
@@ -67,6 +102,12 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
     virtualNetworkSubnetId: appServiceIntegrationSubnetId
     siteConfig: {
       linuxFxVersion: apiLinuxFxVersion
+      appSettings: concat(telemetrySettings, [
+        {
+          name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
+          value: applicationInsights.properties.ConnectionString
+        }
+      ])
       alwaysOn: true
       ftpsState: 'Disabled'
       http20Enabled: true
@@ -76,6 +117,26 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
     }
   }
   tags: tags
+}
+
+resource frontendTelemetryPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: applicationInsights
+  name: guid(applicationInsights.id, frontendSite.id, monitoringMetricsPublisherRoleId)
+  properties: {
+    roleDefinitionId: monitoringMetricsPublisherRoleId
+    principalId: frontendSite.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource apiTelemetryPublisher 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: applicationInsights
+  name: guid(applicationInsights.id, apiSite.id, monitoringMetricsPublisherRoleId)
+  properties: {
+    roleDefinitionId: monitoringMetricsPublisherRoleId
+    principalId: apiSite.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
 }
 
 resource frontendFtpPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-11-01' = {

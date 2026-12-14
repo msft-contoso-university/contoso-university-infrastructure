@@ -13,7 +13,14 @@ if ($results.Count -eq 0) {
     throw 'PSRule returned no processed results for the infrastructure template.'
 }
 
-foreach ($requiredRule in @('Azure.SQL.Auditing', 'Azure.SQL.AADOnly')) {
+foreach ($requiredRule in @(
+    'Azure.SQL.Auditing'
+    'Azure.SQL.AADOnly'
+    'Azure.SQL.VAScan'
+    'Azure.VNET.UseNSGs'
+    'Azure.VNET.PrivateSubnet'
+    'Azure.AppInsights.LocalAuth'
+)) {
     if (-not @($results | Where-Object { $_.RuleName -eq $requiredRule }).Count) {
         throw "PSRule did not evaluate required rule $requiredRule."
     }

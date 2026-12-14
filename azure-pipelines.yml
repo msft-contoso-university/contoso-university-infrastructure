@@ -24,6 +24,11 @@ steps:
       filePath: scripts/Test-ReleasePackageRegression.ps1
       pwsh: true
 
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+    displayName: Select Python for SQL policy checks
+
   - bash: |
       set -euo pipefail
       az bicep install --version v0.49.2
