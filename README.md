@@ -71,7 +71,9 @@ environment. Authorize only definition 7 for that environment and connection.
 After infrastructure succeeds, run the runtime-access bootstrap using an
 independently authorized operator. It reconciles exactly two telemetry publisher
 assignments at Application Insights and frontend `University.Read` on the dedicated
-API service principal. It does not grant Graph or role-assignment privileges to
+API service principal. Telemetry readback lists only the Application Insights
+resource's role assignments and uses IDs without resolving names. The bootstrap
+does not grant Graph or role-assignment privileges to
 the release connection. Reuse the same API audience and `University.Read` role.
 Use the **new** frontend **client ID**, not its principal/object ID, as the
 application-release input.

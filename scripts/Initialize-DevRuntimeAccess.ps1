@@ -81,7 +81,8 @@ function Get-RuntimeResource {
 function Get-RuntimeMetricAssignments {
     param([string] $PrincipalId)
     $assignments = Invoke-RuntimeAzureJson 'list exact-scope telemetry RBAC' @(
-        'role', 'assignment', 'list', '--scope', $insightsId, '--all', '--subscription', $subscriptionId
+        'role', 'assignment', 'list', '--scope', $insightsId, '--subscription', $subscriptionId,
+        '--fill-principal-name', 'false', '--fill-role-definition-name', 'false'
     )
     Assert-RuntimeAccess ($assignments -is [array]) 'Telemetry RBAC response is not a complete assignment array.'
     $matches = @($assignments | Where-Object {

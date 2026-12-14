@@ -85,7 +85,9 @@ function az {
         Assert-True ((Get-Argument $a '--subscription') -eq $t.Subscription) 'Only authorized subscription'
         Assert-True ((Get-Argument $a '--scope') -eq $t.Insights) 'Only exact AppInsights scope queried/written'
         if ($a[2] -eq 'list') {
-            Assert-True ('--all' -in $a -and '--assignee' -notin $a) 'Complete RBAC list without directory lookup'
+            Assert-True ('--all' -notin $a -and '--assignee' -notin $a -and '--include-inherited' -notin $a) 'List only at the specified resource scope'
+            Assert-True ((Get-Argument $a '--fill-principal-name') -eq 'false' -and
+                (Get-Argument $a '--fill-role-definition-name') -eq 'false') 'Read assignment IDs without principal or role name lookups'
             $t.Reads.Add('rbac')
             $response = $t.Rbac.ToArray()
         }
