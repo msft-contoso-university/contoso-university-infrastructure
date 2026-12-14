@@ -187,7 +187,7 @@ try {
         throw 'Azure context does not match the authorized tenant/subscription/cloud.'
     }
     $credential = Invoke-RecoveryAzJson -Arguments @('account', 'get-access-token',
-        '--subscription', $SubscriptionId, '--tenant', $TenantId, '--resource', 'https://management.azure.com/')
+        '--subscription', $SubscriptionId, '--resource', 'https://management.azure.com/')
     if ([string]::IsNullOrWhiteSpace($credential.accessToken)) { throw 'Azure CLI returned no access token.' }
     $token = ConvertTo-SecureString $credential.accessToken -AsPlainText -Force
     $credential.Clear()
@@ -302,3 +302,4 @@ finally {
 }
 if ($failures.Count -gt 0) { throw "Dev network recovery failed: $($failures -join ' | ')" }
 Write-Output 'Dev network recovery verified: both apps and SQL PNA Disabled; SCM basic publishing false; owned SQL temporary rules removed.'
+
