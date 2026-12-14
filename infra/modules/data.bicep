@@ -129,7 +129,7 @@ resource sqlDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-previe
     workspaceId: logAnalyticsWorkspaceId
     logs: [
       {
-        category: 'SqlRequests'
+        category: 'QueryStoreRuntimeStatistics'
         enabled: true
       }
       {
@@ -141,7 +141,7 @@ resource sqlDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-previe
         enabled: true
       }
       {
-        category: 'Waits'
+        category: 'DatabaseWaitStatistics'
         enabled: true
       }
     ]
