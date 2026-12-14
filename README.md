@@ -8,8 +8,9 @@ Dev releases use Microsoft-hosted `ubuntu-24.04` agents and the
 `scripts/Initialize-DevFederation.ps1` bootstrap creates no passwords and
 grants Contributor only on the dedicated Dev resource group. It does not
 grant subscription roles or authorize all pipelines. Restrict the connection
-to the Dev release definition explicitly. `azure-pipelines.dev.yml` verifies
-actual federation from protected main before deployment functionality is added.
+to the existing release definition 7 explicitly. Its `azure-pipelines.dev.yml`
+stage template verifies actual federation from protected main before deployment
+functionality is added; no duplicate release definition is required.
 
 Reference: [Microsoft's manual federated connection setup](https://learn.microsoft.com/azure/devops/pipelines/release/automate-service-connections?view=azure-devops).
 

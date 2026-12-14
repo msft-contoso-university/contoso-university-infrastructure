@@ -1,17 +1,11 @@
-name: Contoso-University-Dev-Release-$(Date:yyyyMMdd).$(Rev:r)
-
-trigger: none
-pr: none
-
-pool:
-  vmImage: ubuntu-24.04
-
 stages:
   - stage: VerifyDevConnection
     displayName: Verify scoped Dev workload identity
     jobs:
       - job: VerifyFederation
         timeoutInMinutes: 10
+        pool:
+          vmImage: ubuntu-24.04
         steps:
           - checkout: self
             clean: true
