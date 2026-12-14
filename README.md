@@ -8,11 +8,13 @@ PSRule security baseline and compiled SQL regressions. The CI parameter file
 contains synthetic inputs and must not be used for deployment.
 
 - Provide approved private runner subnet CIDRs through
-  `privateRunnerSubnetCidrs` when runner networking is ready. Verify API and SCM
-  private DNS and HTTPS, SQL Proxy connectivity on TCP 1433, and Key Vault HTTPS
-  from the intended clients. The Front Door managed private endpoint requires
-  separate origin-side approval; it does not provide frontend SCM access to a
-  pipeline runner.
+  `privateRunnerSubnetCidrs` when runner networking is ready. Both App Service
+  private endpoints use the linked App Service DNS zone so the runner can reach
+  each app and its `<app>.scm.azurewebsites.net` endpoint. Verify all four
+  names resolve to the expected private IPs and accept HTTPS from the runner
+  before attempting deployment. Verify SQL Proxy on TCP 1433 and Key Vault
+  HTTPS from the intended clients. Front Door uses a separate managed private
+  endpoint for origin traffic and requires origin-side approval.
 - The two App Service identities send telemetry with Microsoft Entra
   authentication. Applying the template requires role-assignment permission
   for Monitoring Metrics Publisher scoped to Application Insights. After

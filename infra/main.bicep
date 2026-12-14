@@ -77,6 +77,7 @@ module data 'modules/data.bicep' = {
     location: location
     tags: tags
     apiSiteId: apps.outputs.apiSiteId
+    frontendSiteId: apps.outputs.frontendSiteId
     privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
     sqlPrivateDnsZoneId: network.outputs.sqlPrivateDnsZoneId
     keyVaultPrivateDnsZoneId: network.outputs.keyVaultPrivateDnsZoneId
