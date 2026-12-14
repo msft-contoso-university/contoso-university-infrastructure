@@ -1,0 +1,42 @@
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as template_file:
+    resources = json.load(template_file)["resources"]
+
+
+def only(items, resource_type, name=None):
+    matches = [
+        item for item in items
+        if item["type"] == resource_type and (name is None or item["name"] == name)
+    ]
+    if len(matches) != 1:
+        raise SystemExit(f"Expected one compiled {name or resource_type}, found {len(matches)}.")
+    return matches[0]
+
+
+plan = only(resources, "Microsoft.Web/serverfarms")
+if plan.get("dependsOn") or "condition" in plan:
+    raise SystemExit("Dev App Service plan must be independently provider-validated at the ARM root.")
+
+edge = only(resources, "Microsoft.Resources/deployments", "contosoUniversityFrontendEdge")
+edge_resources = edge["properties"]["template"]["resources"]
+origin_type = "Microsoft.Cdn/profiles/originGroups/origins"
+origin = only(edge_resources, origin_type)
+route = only(edge_resources, "Microsoft.Cdn/profiles/afdEndpoints/routes")
+origin_id = (
+    f"[resourceId('{origin_type}', 'afd-contoso-university-dev-wus3', "
+    "'origin-group-contoso-university-web', 'origin-contoso-university-web')]"
+)
+if origin_id not in route.get("dependsOn", []) or origin["properties"]["enabledState"] != "Enabled":
+    raise SystemExit("Dev Front Door route must wait for its enabled origin.")
+
+data = only(resources, "Microsoft.Resources/deployments", "contosoUniversityData")
+data_properties = data["properties"]
+database = only(data_properties["template"]["resources"], "Microsoft.Sql/servers/databases")
+if data_properties["parameters"].get("sqlDatabaseServerless", {}).get("value") is not True:
+    raise SystemExit("Dev SQL must explicitly opt in to the serverless candidate.")
+if database["properties"].get("zoneRedundant") is not True:
+    raise SystemExit("Dev SQL fallback must preserve zone redundancy.")
+
+print("Dev provider preflight, Front Door origin ordering and SQL resilience checks passed.")

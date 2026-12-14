@@ -88,6 +88,9 @@ resource frontDoorOrigin 'Microsoft.Cdn/profiles/originGroups/origins@2024-02-01
 resource frontDoorRoute 'Microsoft.Cdn/profiles/afdEndpoints/routes@2024-02-01' = {
   parent: frontDoorEndpoint
   name: 'route-contoso-university-web'
+  dependsOn: [
+    frontDoorOrigin
+  ]
   properties: {
     originGroup: {
       id: frontDoorOriginGroup.id

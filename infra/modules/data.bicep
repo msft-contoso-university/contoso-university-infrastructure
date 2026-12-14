@@ -17,6 +17,7 @@ param sqlEntraAdminObjectId string
 param sqlEntraAdminPrincipalType string = 'Group'
 param logAnalyticsWorkspaceId string
 param sqlAlertEmailAddresses array
+param sqlDatabaseServerless bool = false
 
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
   name: 'sql-contosouniversity-dev-wus3'
@@ -111,7 +112,7 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   name: 'sqldb-university-dev'
   location: location
   sku: {
-    name: 'GP_Gen5_2'
+    name: sqlDatabaseServerless ? 'GP_S_Gen5' : 'GP_Gen5_2'
     tier: 'GeneralPurpose'
     family: 'Gen5'
     capacity: 2
@@ -119,6 +120,8 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   properties: {
     maxSizeBytes: 2147483648
     zoneRedundant: true
+    minCapacity: sqlDatabaseServerless ? 1 : null
+    autoPauseDelay: sqlDatabaseServerless ? -1 : null
   }
   tags: tags
 }

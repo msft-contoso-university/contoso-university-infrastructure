@@ -88,7 +88,7 @@ steps:
         python scripts/sql-security-check.py "$AGENT_TEMPDIRECTORY/compiled-$entrypoint.json"
         python tests/sql-security-compiled-mutations.py < "$AGENT_TEMPDIRECTORY/compiled-$entrypoint.json"
       done
-      python tests/dev-app-plan-compiled.py "$AGENT_TEMPDIRECTORY/compiled-dev.json"
+      python tests/dev-infrastructure-compiled.py "$AGENT_TEMPDIRECTORY/compiled-dev.json"
     displayName: Lint and compile Bicep
 
   - task: PowerShell@2
