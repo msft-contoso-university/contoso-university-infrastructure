@@ -74,7 +74,33 @@ function Invoke-DevArm {
     if ([int]$response.StatusCode -notin @(200, 201, 202, 204)) {
         throw "ARM operation returned HTTP $([int]$response.StatusCode)."
     }
-    if ([string]::IsNullOrWhiteSpace($response.Content)) { return @{} }
+    if ([int]$response.StatusCode -eq 202) {
+        $operationUrl = [string]$response.Headers['Azure-AsyncOperation']
+        $operationUri = $null
+        if (-not [uri]::TryCreate($operationUrl, [UriKind]::Absolute, [ref]$operationUri) -or
+            $operationUri.Scheme -cne 'https' -or $operationUri.Host -cne 'management.azure.com' -or
+            -not $operationUri.AbsolutePath.StartsWith(
+                "/subscriptions/$subscription/resourceGroups/$group/providers/Microsoft.Sql/",
+                [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Untrusted ARM operation URL.'
+        }
+        for ($i = 0; $i -lt 60; $i++) {
+            try {
+                $operation = Invoke-WebRequest -Uri $operationUri.AbsoluteUri -Method GET `
+                    -Authentication Bearer -Token $armToken -MaximumRedirection 0 -TimeoutSec 60 `
+                    -SkipHttpErrorCheck -ErrorAction Stop -Verbose:$false -Debug:$false
+            }
+            catch { throw 'ARM operation polling failed; details suppressed.' }
+            if ([int]$operation.StatusCode -ne 200) { throw "ARM operation polling returned HTTP $([int]$operation.StatusCode)." }
+            try { $operationState = ($operation.Content | ConvertFrom-Json -AsHashtable).status }
+            catch { throw 'ARM operation response invalid; details suppressed.' }
+            if ($operationState -ceq 'Succeeded') { break }
+            if ($operationState -in @('Failed', 'Canceled')) { throw 'ARM operation did not succeed.' }
+            if ($i -eq 59) { throw 'ARM operation polling timed out.' }
+            Start-Sleep -Seconds 5
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($response.Content) -or [int]$response.StatusCode -eq 202) { return @{} }
     try { $result = $response.Content | ConvertFrom-Json -AsHashtable }
     catch { throw 'ARM JSON invalid; details suppressed.' }
     if ($result.ContainsKey('nextLink') -and $result.nextLink) {

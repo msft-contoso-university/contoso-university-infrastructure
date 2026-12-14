@@ -173,6 +173,14 @@ function Invoke-WebRequest {
         if ($t.Failure -ceq 'ip-http') { return @{ StatusCode = 503; Content = 'credential-marker-ip-error' } }
         return @{ StatusCode = 200; Content = $t.Ip }
     }
+    if ($url.AbsolutePath -like "$($t.Root)/providers/Microsoft.Sql/locations/westus3/serverAzureAsyncOperation/*") {
+        Assert-True ($Method -ceq 'GET' -and $Authentication -ceq 'Bearer' -and
+            $Token -is [securestring]) 'Pinned SQL operation polling'
+        $t.Events.Add('sql-operation-succeeded')
+        return @{ StatusCode = 200; Content = $(if ($t.Failure -eq 'operation-failed') {
+            '{"status":"Failed"}'
+        } else { '{"status":"Succeeded"}' }) }
+    }
     Assert-True ($url.Host -ceq 'management.azure.com' -and $url.Scheme -ceq 'https' -and
         $url.AbsolutePath.StartsWith("$($t.Root)/") -and $Authentication -ceq 'Bearer' -and $Token -is [securestring]) 'Only pinned ARM bearer destinations'
     if ($t.Failure -ceq 'arm-http') { return @{ StatusCode = 403; Content = 'credential-marker-arm-error' } }
@@ -191,6 +199,14 @@ function Invoke-WebRequest {
             }
             if (-not ($state -ceq 'Disabled' -and $t.Failure -eq 'cleanup-readback')) {
                 $t.Resources[$id].properties.publicNetworkAccess = $state
+            }
+            return @{
+                StatusCode = 202
+                Content = '{"operation":"UpsertLogicalServer"}'
+                Headers = @{ 'Azure-AsyncOperation' =
+                    $(if ($t.Failure -eq 'operation-url') { 'https://example.com/operation' } else {
+                        "https://management.azure.com$($t.Root)/providers/Microsoft.Sql/locations/westus3/serverAzureAsyncOperation/fixture?api-version=2023-08-01"
+                    }) }
             }
         }
         elseif ($id -ceq "$($t.Sql)/firewallRules/$($t.Rule)") {
@@ -407,14 +423,18 @@ try {
         }
     }
     Test-Case 'SQL schema and permission-verification failures close SQL before deleting own rule; no SCM' {
-        foreach ($failure in @('001-dev-baseline.sql', '002-dev-synthetic-records.sql', '003-dev-runtime-access.sql', 'sql-verify', 'rule-put-ambiguous')) {
+        foreach ($failure in @('001-dev-baseline.sql', '002-dev-synthetic-records.sql', '003-dev-runtime-access.sql',
+            'sql-verify', 'rule-put-ambiguous', 'operation-url', 'operation-failed')) {
             Reset-Fixture
             $t = $global:devReleaseTest
             $t.Failure = $failure
             Assert-Failure 'SQL schema'
             Assert-True ($t.Resources[$t.Sql].properties.publicNetworkAccess -ceq 'Disabled' -and
-                -not $t.Rules.ContainsKey($t.Rule) -and 'rule-delete' -in $t.Events -and
+                -not $t.Rules.ContainsKey($t.Rule) -and
                 @($t.Events | Where-Object { $_ -like 'scm:*' -or $_ -eq 'settings-put' }).Count -eq 0) 'Fail-closed SQL, no deployments or settings after failed schema'
+            if ($failure -notin @('operation-url', 'operation-failed')) {
+                Assert-True ('rule-delete' -in $t.Events) 'Owned rule removed after post-open failure'
+            }
         }
     }
     Test-Case 'backend and frontend SCM failures propagate after SQL was closed' {
