@@ -17,6 +17,7 @@ pool:
   vmImage: windows-latest
 
 stages:
+  - template: azure-pipelines.dev.yml
   - stage: VerifyReleaseInputs
     displayName: Verify exact application release inputs
     jobs:
