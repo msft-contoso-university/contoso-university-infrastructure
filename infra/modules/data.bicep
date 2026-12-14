@@ -3,6 +3,7 @@ targetScope = 'resourceGroup'
 param location string
 param tags object
 param apiSiteId string
+param frontendSiteId string
 param privateEndpointSubnetId string
 param sqlPrivateDnsZoneId string
 param keyVaultPrivateDnsZoneId string
@@ -207,8 +208,19 @@ resource keyVaultDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-p
   }
 }
 
-resource apiPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-07-01' = {
-  name: 'pep-contoso-university-api'
+var privateAppSites = [
+  {
+    name: 'api'
+    id: apiSiteId
+  }
+  {
+    name: 'frontend'
+    id: frontendSiteId
+  }
+]
+
+resource appPrivateEndpoints 'Microsoft.Network/privateEndpoints@2024-07-01' = [for site in privateAppSites: {
+  name: 'pep-contoso-university-${site.name}'
   location: location
   properties: {
     subnet: {
@@ -216,9 +228,9 @@ resource apiPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-07-01' = {
     }
     privateLinkServiceConnections: [
       {
-        name: 'api-site'
+        name: '${site.name}-site'
         properties: {
-          privateLinkServiceId: apiSiteId
+          privateLinkServiceId: site.id
           groupIds: [
             'sites'
           ]
@@ -227,10 +239,10 @@ resource apiPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-07-01' = {
     ]
   }
   tags: tags
-}
+}]
 
-resource apiPrivateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-07-01' = {
-  parent: apiPrivateEndpoint
+resource appPrivateDnsZoneGroups 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-07-01' = [for i in range(0, length(privateAppSites)): {
+  parent: appPrivateEndpoints[i]
   name: 'default'
   properties: {
     privateDnsZoneConfigs: [
@@ -242,7 +254,7 @@ resource apiPrivateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZo
       }
     ]
   }
-}
+}]
 
 resource sqlPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-07-01' = {
   name: 'pep-contoso-university-sql'
