@@ -7,6 +7,7 @@ param sqlEntraAdminLogin string
 param sqlEntraAdminObjectId string
 param sqlAlertEmailAddresses array
 param appServicePlanZoneRedundant bool = true
+param sqlDatabaseZoneRedundant bool = true
 param tags object = {
   application: 'Contoso University'
   environment: 'dev'
@@ -90,6 +91,7 @@ module data 'modules/data.bicep' = {
     logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
     sqlAlertEmailAddresses: sqlAlertEmailAddresses
     sqlDatabaseSkuName: 'P1'
+    sqlDatabaseZoneRedundant: sqlDatabaseZoneRedundant
   }
 }
 

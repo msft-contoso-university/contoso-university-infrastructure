@@ -35,13 +35,18 @@ data = only(resources, "Microsoft.Resources/deployments", "contosoUniversityData
 data_properties = data["properties"]
 database = only(data_properties["template"]["resources"], "Microsoft.Sql/servers/databases")
 sku_name = "sqlDatabaseSkuName"
+zone_redundant_name = "sqlDatabaseZoneRedundant"
 if data_properties["parameters"].get(sku_name, {}).get("value") != "P1":
     raise SystemExit("Dev SQL must explicitly select Premium P1.")
 if database["sku"].get("name") != f"[parameters('{sku_name}')]":
     raise SystemExit("Dev SQL database must use the selected SKU.")
 if data_properties["template"]["parameters"][sku_name].get("defaultValue") != "GP_Gen5_2":
     raise SystemExit("Shared SQL default must remain provisioned General Purpose.")
-if database["properties"].get("zoneRedundant") is not True:
-    raise SystemExit("Dev SQL fallback must preserve zone redundancy.")
+if data_properties["parameters"].get(zone_redundant_name, {}).get("value") != f"[parameters('{zone_redundant_name}')]":
+    raise SystemExit("Dev SQL zone redundancy must propagate the environment parameter.")
+if database["properties"].get("zoneRedundant") != f"[parameters('{zone_redundant_name}')]":
+    raise SystemExit("SQL zone redundancy must use the selected environment parameter.")
+if data_properties["template"]["parameters"][zone_redundant_name].get("defaultValue") is not True:
+    raise SystemExit("Shared SQL default must preserve zone redundancy.")
 
-print("Dev provider preflight, Front Door origin ordering and SQL resilience checks passed.")
+print("Dev provider preflight, Front Door origin ordering and SQL capacity checks passed.")
