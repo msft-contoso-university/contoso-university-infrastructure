@@ -36,3 +36,13 @@ steps:
       "$scanner" -m pip install --disable-pip-version-check 'checkov==3.4.14'
       "$scanner" -m checkov.main -d infra --framework bicep --output cli
     displayName: Enforce Bicep policy with Checkov
+
+  # Evaluation only; the Checkov step above remains the blocking security gate.
+  - task: MicrosoftSecurityDevOps@1
+    displayName: Evaluate Template Analyzer against Bicep
+    condition: always()
+    inputs:
+      tools: 'templateanalyzer'
+      break: false
+      publish: true
+      artifactName: 'TemplateAnalyzerEvaluation'
