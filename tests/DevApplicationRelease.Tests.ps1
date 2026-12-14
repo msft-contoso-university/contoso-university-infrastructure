@@ -96,7 +96,7 @@ function Reset-Fixture {
         id = "$($t.Sql)/databases/sqldb-university-dev"; type = 'Microsoft.Sql/servers/databases'
     }
     $t.Resources["$($t.Sql)/administrators/ActiveDirectory"] = @{ properties = @{
-        sid = $t.Release; tenantId = $t.Tenant; principalType = 'Application'; administratorType = 'ActiveDirectory'
+        sid = $t.Release; tenantId = $t.Tenant; administratorType = 'ActiveDirectory'
     } }
     $t.Resources["$($t.Sql)/azureADOnlyAuthentications/Default"] = @{ properties = @{ azureADOnlyAuthentication = $true } }
     $t.Resources["$($t.Root)/providers/Microsoft.Cdn/profiles"] = @{ value = @(
@@ -389,7 +389,7 @@ try {
                 'pna' { $t.Resources[$t.Sql].properties.publicNetworkAccess = 'Enabled' }
                 'linux' { $t.Resources["$($t.Api)/config/web"].properties.linuxFxVersion = 'DOTNETCORE|8.0' }
                 'basic' { $t.Resources["$($t.Web)/basicPublishingCredentialsPolicies/scm"].properties.allow = $true }
-                'admin' { $t.Resources["$($t.Sql)/administrators/ActiveDirectory"].properties.principalType = 'Group' }
+                'admin' { $t.Resources["$($t.Sql)/administrators/ActiveDirectory"].properties.administratorType = 'Sql' }
                 'sql-auth' { $t.Resources["$($t.Sql)/azureADOnlyAuthentications/Default"].properties.azureADOnlyAuthentication = $false }
             }
             Assert-Failure 'Azure target and identity validation' -BeforeWrites
