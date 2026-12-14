@@ -1,0 +1,28 @@
+stages:
+  - stage: ProvisionDev
+    displayName: Provision reviewed Contoso University Dev infrastructure
+    lockBehavior: sequential
+    jobs:
+      - deployment: ProvisionInfrastructure
+        environment: Development
+        timeoutInMinutes: 90
+        pool:
+          vmImage: ubuntu-24.04
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  clean: true
+                  persistCredentials: false
+                - download: none
+                - task: AzureCLI@2
+                  displayName: Validate, preview and provision the Dev resource group
+                  inputs:
+                    azureSubscription: Contoso University Dev Azure
+                    scriptType: pscore
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az bicep install --version v0.49.2
+                      if ($LASTEXITCODE -ne 0) { throw 'Pinned Bicep installation failed.' }
+                      & ./scripts/Invoke-DevInfrastructure.ps1

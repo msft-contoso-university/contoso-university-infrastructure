@@ -24,6 +24,13 @@ steps:
       filePath: scripts/Test-ReleasePackageRegression.ps1
       pwsh: true
 
+  - task: PowerShell@2
+    displayName: Verify hosted SCM deployment cleanup and token boundaries
+    inputs:
+      targetType: filePath
+      filePath: tests/HostedScmDeployment.Tests.ps1
+      pwsh: true
+
   - task: UsePythonVersion@0
     inputs:
       versionSpec: '3.12'
@@ -32,11 +39,13 @@ steps:
   - bash: |
       set -euo pipefail
       az bicep install --version v0.49.2
-      az bicep lint --file infra/main.bicep
-      az bicep build --file infra/main.bicep --stdout > "$AGENT_TEMPDIRECTORY/compiled-infra.json"
       python tests/sql-security-tests.py
-      python scripts/sql-security-check.py "$AGENT_TEMPDIRECTORY/compiled-infra.json"
-      python tests/sql-security-compiled-mutations.py < "$AGENT_TEMPDIRECTORY/compiled-infra.json"
+      for entrypoint in main dev; do
+        az bicep lint --file "infra/$entrypoint.bicep"
+        az bicep build --file "infra/$entrypoint.bicep" --stdout > "$AGENT_TEMPDIRECTORY/compiled-$entrypoint.json"
+        python scripts/sql-security-check.py "$AGENT_TEMPDIRECTORY/compiled-$entrypoint.json"
+        python tests/sql-security-compiled-mutations.py < "$AGENT_TEMPDIRECTORY/compiled-$entrypoint.json"
+      done
     displayName: Lint and compile Bicep
 
   - task: PowerShell@2
@@ -63,3 +72,4 @@ steps:
         Import-Module PSRule -RequiredVersion '2.9.0'
         Import-Module PSRule.Rules.Azure -RequiredVersion '1.47.0'
         & ./scripts/Test-BicepPolicy.ps1
+        & ./scripts/Test-BicepPolicy.ps1 -InputPath infra/dev.psrule.bicepparam
