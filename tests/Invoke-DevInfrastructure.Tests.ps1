@@ -50,6 +50,9 @@ function az {
                 $args[[array]::IndexOf($args, '--parameters') + 1] -match '[/\\]infra[/\\]dev\.bicepparam$' -and
                 '--template-file' -notin $args -and
                 $env:CONTOSO_DEV_RELEASE_PRINCIPAL_ID -ceq $t.PrincipalId) 'Same exact target and live principal across operations'
+            if ($operation -eq 'validate') {
+                Assert-ProvisionTest ($args[-2] -ceq '--validation-level' -and $args[-1] -ceq 'Provider') 'Run the full ARM provider preflight'
+            }
             $t.DeploymentCalls.Add($operation)
             if ($t.Failure -eq $operation) { $global:LASTEXITCODE = 1 }
             return '{"name":"test-deployment","properties":{"provisioningState":"Succeeded"}}'
@@ -67,17 +70,25 @@ try {
     Assert-ProvisionTest (($devFixture.DeploymentCalls -join ',') -ceq 'validate,what-if') 'Preview never applies'
     Assert-ProvisionTest ($env:CONTOSO_DEV_RELEASE_PRINCIPAL_ID -ceq 'stale-principal-input') 'Scoped principal override is restored'
 
-    foreach ($case in 'old-rg', 'wrong-client', 'missing-principal', 'what-if') {
+    $devFixture.DeploymentCalls.Clear()
+    $null = & $subject
+    Assert-ProvisionTest (($devFixture.DeploymentCalls -join ',') -ceq 'validate,what-if,create') 'Apply runs only after both preflights'
+
+    foreach ($case in 'old-rg', 'wrong-client', 'missing-principal', 'validate', 'what-if') {
         $devFixture.DeploymentCalls.Clear()
         $devFixture.Failure = $case
         $message = ''
         try { $null = & $subject } catch { $message = $_.Exception.Message }
-        $expected = if ($case -eq 'what-if') { '*no apply attempted*' } else { '*must use the West US 3 Dev release identity*' }
-        $operations = if ($case -eq 'what-if') { 'validate,what-if' } else { '' }
+        $expected = if ($case -in 'validate', 'what-if') { '*no apply attempted*' } else { '*must use the West US 3 Dev release identity*' }
+        $operations = switch ($case) {
+            'validate' { 'validate' }
+            'what-if' { 'validate,what-if' }
+            default { '' }
+        }
         Assert-ProvisionTest ($message -like $expected -and ($devFixture.DeploymentCalls -join ',') -ceq $operations) "$case blocks apply"
         Assert-ProvisionTest ($env:CONTOSO_DEV_RELEASE_PRINCIPAL_ID -ceq 'stale-principal-input') "$case cannot leak scoped state"
     }
-    Write-Output 'All 5 Dev infrastructure provisioning cases passed.'
+    Write-Output 'All 7 Dev infrastructure provisioning cases passed.'
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
     if ($null -ne $callerExitCode) {

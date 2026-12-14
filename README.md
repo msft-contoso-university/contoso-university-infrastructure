@@ -22,7 +22,10 @@ The existing release definition 7 accepts `provisionDev=true` for a dedicated
 infrastructure-only wave through the `Development` environment. The default
 remains package preflight. This wave validates and previews `infra/dev.bicep`
 before apply; its resource-group scope fits the new RG-only Contributor
-connection. It does not deploy or accept application packages.
+connection. The Dev App Service plan is declared at the root so ARM can
+check the exact plan before evaluating nested app dependencies. The release
+stops on provider validation failure before what-if or apply. It does not
+deploy or accept application packages.
 
 All regional Dev resources, including Azure Load Testing and Front Door's
 managed Private Link origin, use West US 3. Front Door itself and private DNS
@@ -84,8 +87,9 @@ restore the five captured app restriction properties. Recovery downloads only
 the current run's snapshot; an expected missing snapshot fails closed. Keep
 serialized configuration writers and the Development exclusive lock.
 
-Azure subscription capacity is a real prerequisite: provider validation and
-what-if alone do not prove SKU quota. Do not retry a denied capacity request
+Azure subscription capacity is a real prerequisite: SKU catalogs and quota
+listings are not deployment admission checks, and even successful provider
+validation does not reserve capacity. Do not retry a denied capacity request
 indefinitely or report package preflight as a successful deployment. Live
 acceptance additionally requires Front Door private-origin approval, real
 UI-to-API-to-SQL requests, negative authorization tests, restricted ingress

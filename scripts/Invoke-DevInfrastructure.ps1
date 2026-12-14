@@ -37,8 +37,8 @@ $arguments = @('--name', "contoso-university-dev-$env:BUILD_BUILDID",
 $previousPrincipalId = $env:CONTOSO_DEV_RELEASE_PRINCIPAL_ID
 try {
     $env:CONTOSO_DEV_RELEASE_PRINCIPAL_ID = $principalId.ToString()
-    az deployment group validate @arguments | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'Dev ARM provider validation failed.' }
+    az deployment group validate @arguments --validation-level Provider | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Dev ARM provider validation failed; no apply attempted.' }
     az deployment group what-if @arguments --no-pretty-print --result-format ResourceIdOnly
     if ($LASTEXITCODE -ne 0) { throw 'Dev infrastructure what-if failed; no apply attempted.' }
     if (-not $WhatIfOnly) {

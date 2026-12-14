@@ -72,7 +72,7 @@ steps:
       pwsh: true
 
   - task: PowerShell@2
-    displayName: Verify fixed Dev provisioning identity and scope
+    displayName: Verify Dev provisioning identity, scope and preflight ordering
     inputs:
       targetType: filePath
       filePath: tests/Invoke-DevInfrastructure.Tests.ps1
@@ -88,6 +88,7 @@ steps:
         python scripts/sql-security-check.py "$AGENT_TEMPDIRECTORY/compiled-$entrypoint.json"
         python tests/sql-security-compiled-mutations.py < "$AGENT_TEMPDIRECTORY/compiled-$entrypoint.json"
       done
+      python tests/dev-app-plan-compiled.py "$AGENT_TEMPDIRECTORY/compiled-dev.json"
     displayName: Lint and compile Bicep
 
   - task: PowerShell@2
