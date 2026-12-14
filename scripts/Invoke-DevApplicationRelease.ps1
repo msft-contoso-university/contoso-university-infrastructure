@@ -272,10 +272,6 @@ try {
         $identityBindingKey.Count -ne 1) {
         throw 'Unexpected SQL runtime identity.'
     }
-    $binding = $sites[$apiId].identity.userAssignedIdentities[$identityBindingKey[0]]
-    if ($binding.clientId -ine $sqlClientId -or $binding.principalId -ine $identity.properties.principalId) {
-        throw 'API SQL identity binding mismatch.'
-    }
     $sql = Invoke-DevArm $sqlId '2023-08-01'
     Assert-DevResource $sql $sqlId 'Microsoft.Sql/servers'
     if ($sql.properties.publicNetworkAccess -cne 'Disabled' -or

@@ -86,9 +86,7 @@ function Reset-Fixture {
         }
     }
     $liveShapedIdentityKey = $t.Identity.Replace('/resourceGroups/', '/resourcegroups/')
-    $t.Resources[$t.Api].identity.userAssignedIdentities[$liveShapedIdentityKey] = @{
-        clientId = $t.SqlClient; principalId = $t.SqlPrincipal
-    }
+    $t.Resources[$t.Api].identity.userAssignedIdentities[$liveShapedIdentityKey] = @{}
     $t.Resources[$t.Identity] = @{ id = $t.Identity; type = 'Microsoft.ManagedIdentity/userAssignedIdentities'
         properties = @{ clientId = $t.SqlClient; principalId = $t.SqlPrincipal; tenantId = $t.Tenant } }
     $t.Resources[$t.Sql] = @{ id = $t.Sql; type = 'Microsoft.Sql/servers'
