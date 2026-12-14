@@ -214,7 +214,7 @@ try {
     $account = Invoke-DevAz @('account', 'show', '--subscription', $subscription)
     if ($account.id -ine $subscription -or $account.tenantId -ine $tenant -or
         $account.environmentName -cne 'AzureCloud') { throw 'Unauthorized Azure account.' }
-    $credential = Invoke-DevAz @('account', 'get-access-token', '--subscription', $subscription,
+    $credential = Invoke-DevAz -Arguments @('account', 'get-access-token', '--subscription', $subscription,
         '--tenant', $tenant, '--resource', 'https://management.azure.com/')
     # Bind the authenticated token to the release identity in the new Dev group.
     $segment = $credential.accessToken.Split('.')[1].Replace('-', '+').Replace('_', '/')
@@ -321,7 +321,7 @@ try {
 
     $stage = 'SQL module and token preparation'
     Import-DevSqlModule
-    $credential = Invoke-DevAz @('account', 'get-access-token', '--subscription', $subscription,
+    $credential = Invoke-DevAz -Arguments @('account', 'get-access-token', '--subscription', $subscription,
         '--tenant', $tenant, '--resource', 'https://database.windows.net/')
     if ([string]::IsNullOrWhiteSpace($credential.accessToken)) { throw 'Missing SQL access token.' }
     $sqlToken = $credential.accessToken
