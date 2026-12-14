@@ -70,6 +70,14 @@ stages:
                     scriptType: pscore
                     scriptLocation: inlineScript
                     inlineScript: |
+                      $token = az account get-access-token `
+                        --subscription b6f10878-9f8a-4b3f-8bc5-3464cdd79c77 `
+                        --resource https://management.azure.com/ --query accessToken -o tsv
+                      $segment = $token.Split('.')[1].Replace('-', '+').Replace('_', '/')
+                      $segment = $segment.PadRight($segment.Length + (4 - $segment.Length % 4) % 4, '=')
+                      $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($segment)) | ConvertFrom-Json
+                      Write-Host "Release token app-id match: $($claims.appid -ieq '73aebeb7-dba1-4d17-ae7f-8a377b869e9b')"
+                      Write-Host "Release token object-id match: $($claims.oid -ieq 'f01f885a-01dc-462a-8c8b-fe203849bf60')"
                       & ./scripts/Invoke-DevApplicationRelease.ps1 `
                         -FrontendBuildId $env:FRONTEND_BUILD_ID `
                         -BackendBuildId $env:BACKEND_BUILD_ID `
