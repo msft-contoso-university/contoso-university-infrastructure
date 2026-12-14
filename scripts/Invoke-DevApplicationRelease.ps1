@@ -299,7 +299,9 @@ try {
             $endpoints = Invoke-DevArm "$($profile.id)/afdEndpoints" '2024-02-01'
             foreach ($endpoint in $endpoints.value) {
                 Assert-DevResource $endpoint "$($profile.id)/afdEndpoints/$($endpoint.name.Split('/')[-1])" 'Microsoft.Cdn/profiles/afdEndpoints'
-                if ($endpoint.properties.hostName -cnotmatch '^[a-z0-9-]+(?:\.[a-z0-9-]+)?\.azurefd\.net$') { throw 'Untrusted Front Door hostname.' }
+                if ($endpoint.properties.hostName -cnotmatch '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+azurefd\.net$') {
+                    throw 'Untrusted Front Door hostname.'
+                }
                 $endpoint.properties.hostName
             }
         }
