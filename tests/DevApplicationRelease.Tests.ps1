@@ -494,6 +494,8 @@ try {
         Assert-True ($source -match 'Invoke-ReleasePackagePreflight\.ps1' -and
             $source -match 'Invoke-HostedScmDeployment\.ps1' -and
             $source -notmatch '_apis/build|Get-FileHash|Expand-Archive|zipdeploy') 'Delegate provenance and SCM rather than duplicating their implementations'
+        Assert-True ($source -match 'for \(\$i = 0; \$i -lt 60; \$i\+\+\)' -and
+            $source -match '\$i -lt 59.*Start-Sleep -Seconds 5') 'SQL network transitions have a bounded five-minute readback window'
         Assert-True ($source -notmatch 'Start-Transcript|Write-Host|Write-Verbose|Write-Debug|Write-Output') 'No diagnostic data output'
     }
     Test-Case 'HTTP errors suppress remote bodies; settings readback failure stops deployment with SQL closed' {

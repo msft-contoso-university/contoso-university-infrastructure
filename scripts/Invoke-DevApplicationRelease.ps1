@@ -127,9 +127,9 @@ function Assert-DevFirewall {
 }
 function Wait-DevSqlNetwork {
     param([string] $Expected)
-    for ($i = 0; $i -lt 6; $i++) {
+    for ($i = 0; $i -lt 60; $i++) {
         if ((Invoke-DevArm $sqlId '2023-08-01').properties.publicNetworkAccess -ceq $Expected) { return }
-        if ($i -lt 5) { Start-Sleep -Seconds 5 }
+        if ($i -lt 59) { Start-Sleep -Seconds 5 }
     }
     throw 'SQL network readback failed.'
 }
