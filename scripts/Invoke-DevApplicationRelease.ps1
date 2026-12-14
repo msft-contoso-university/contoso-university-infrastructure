@@ -334,6 +334,8 @@ try {
         Wait-DevSqlNetwork 'Disabled'
         Assert-DevFirewall
         $sqlChanged = $true
+        Invoke-DevArm $sqlId '2023-08-01' PATCH @{ publicNetworkAccess = 'Enabled' } | Out-Null
+        Wait-DevSqlNetwork 'Enabled'
         $ruleAttempted = $true
         Invoke-DevArm "$sqlId/firewallRules/$ruleName" '2023-08-01' PUT @{
             startIpAddress = $runnerIp; endIpAddress = $runnerIp
@@ -342,8 +344,6 @@ try {
         if ($rule.properties.startIpAddress -cne $runnerIp -or $rule.properties.endIpAddress -cne $runnerIp) {
             throw 'Runner firewall readback failed.'
         }
-        Invoke-DevArm $sqlId '2023-08-01' PATCH @{ publicNetworkAccess = 'Enabled' } | Out-Null
-        Wait-DevSqlNetwork 'Enabled'
         foreach ($file in @('001-dev-baseline.sql', '002-dev-synthetic-records.sql', '003-dev-runtime-access.sql')) {
             $variables = @("DatabaseName=$database")
             if ($file -ceq '003-dev-runtime-access.sql') { $variables += "BackendClientId=$sqlClientId" }
