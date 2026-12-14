@@ -6,10 +6,30 @@ param apiLinuxFxVersion string
 param sqlEntraAdminLogin string
 param sqlEntraAdminObjectId string
 param sqlAlertEmailAddresses array
+param appServicePlanZoneRedundant bool = true
 param tags object = {
   application: 'Contoso University'
   environment: 'dev'
   managedBy: 'platform-engineering'
+}
+
+// Keep this independent of nested outputs so ARM can check quota before apply.
+resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
+  name: 'asp-contoso-university-dev-wus3'
+  location: location
+  kind: 'linux'
+  sku: {
+    name: 'P1v3'
+    tier: 'PremiumV3'
+    size: 'P1v3'
+    family: 'P'
+    capacity: 2
+  }
+  properties: {
+    reserved: true
+    zoneRedundant: appServicePlanZoneRedundant
+  }
+  tags: tags
 }
 
 module network 'modules/network.bicep' = {
@@ -33,6 +53,7 @@ module apps 'modules/apps.bicep' = {
   params: {
     location: location
     tags: tags
+    existingAppServicePlanId: appServicePlan.id
     appServiceIntegrationSubnetId: network.outputs.appServiceIntegrationSubnetId
     applicationInsightsName: monitoring.outputs.applicationInsightsName
     frontendLinuxFxVersion: frontendLinuxFxVersion

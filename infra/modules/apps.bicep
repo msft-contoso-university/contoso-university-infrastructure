@@ -6,6 +6,7 @@ param appServiceIntegrationSubnetId string
 param frontendLinuxFxVersion string
 param apiLinuxFxVersion string
 param applicationInsightsName string
+param existingAppServicePlanId string = ''
 @description('Keep false for the RG Contributor release identity; a separately authorized bootstrap grants the two resource-scoped telemetry roles.')
 param assignTelemetryRoles bool = true
 
@@ -33,7 +34,7 @@ var telemetrySettings = [
   }
 ]
 
-resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
+resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = if (empty(existingAppServicePlanId)) {
   name: 'asp-contoso-university-dev-wus3'
   location: location
   kind: 'linux'
@@ -51,6 +52,8 @@ resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
   tags: tags
 }
 
+var serverFarmId = empty(existingAppServicePlanId) ? appServicePlan!.id : existingAppServicePlanId
+
 resource apiSqlIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
   name: 'id-contoso-university-api-dev'
   location: location
@@ -65,7 +68,7 @@ resource frontendSite 'Microsoft.Web/sites@2024-11-01' = {
     type: 'SystemAssigned'
   }
   properties: {
-    serverFarmId: appServicePlan.id
+    serverFarmId: serverFarmId
     httpsOnly: true
     publicNetworkAccess: 'Disabled'
     clientCertEnabled: true
@@ -105,7 +108,7 @@ resource apiSite 'Microsoft.Web/sites@2024-11-01' = {
     }
   }
   properties: {
-    serverFarmId: appServicePlan.id
+    serverFarmId: serverFarmId
     httpsOnly: true
     publicNetworkAccess: 'Disabled'
     clientCertEnabled: true
