@@ -29,7 +29,10 @@ deploy or accept application packages.
 
 All regional Dev resources, including Azure Load Testing and Front Door's
 managed Private Link origin, use West US 3. Front Door itself and private DNS
-zones remain global.
+zones remain global. Dev keeps two Linux `P1v3` workers without App Service
+zone redundancy because West US 3 denies the zonal allocation. This Dev
+exception does not tolerate a zone outage or change SQL zone redundancy,
+private access, or later environment requirements.
 
 The `id-contoso-university-dev-release` identity in the new group is the Dev SQL
 Entra administrator for explicit schema deployment, never the API runtime
