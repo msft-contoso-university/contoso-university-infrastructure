@@ -85,7 +85,8 @@ function Reset-Fixture {
             $t.Resources["$id/basicPublishingCredentialsPolicies/$policy"] = @{ properties = @{ allow = $false } }
         }
     }
-    $t.Resources[$t.Api].identity.userAssignedIdentities[$t.Identity] = @{
+    $liveShapedIdentityKey = $t.Identity.Replace('/resourceGroups/', '/resourcegroups/')
+    $t.Resources[$t.Api].identity.userAssignedIdentities[$liveShapedIdentityKey] = @{
         clientId = $t.SqlClient; principalId = $t.SqlPrincipal
     }
     $t.Resources[$t.Identity] = @{ id = $t.Identity; type = 'Microsoft.ManagedIdentity/userAssignedIdentities'

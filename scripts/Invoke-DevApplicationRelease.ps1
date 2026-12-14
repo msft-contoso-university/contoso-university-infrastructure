@@ -264,13 +264,15 @@ try {
     Assert-DevGuid $identity.properties.clientId
     Assert-DevGuid $identity.properties.principalId
     $sqlClientId = ([guid]$identity.properties.clientId).ToString()
+    $identityBindingKey = @($sites[$apiId].identity.userAssignedIdentities.Keys |
+        Where-Object { $_ -ieq $identityId })
     if ($identity.properties.tenantId -ine $tenant -or
         $identity.properties.principalId -ieq $releasePrincipal -or
         $sqlClientId -ieq $FrontendClientId.ToString() -or
-        -not $sites[$apiId].identity.userAssignedIdentities.ContainsKey($identityId)) {
+        $identityBindingKey.Count -ne 1) {
         throw 'Unexpected SQL runtime identity.'
     }
-    $binding = $sites[$apiId].identity.userAssignedIdentities[$identityId]
+    $binding = $sites[$apiId].identity.userAssignedIdentities[$identityBindingKey[0]]
     if ($binding.clientId -ine $sqlClientId -or $binding.principalId -ine $identity.properties.principalId) {
         throw 'API SQL identity binding mismatch.'
     }
