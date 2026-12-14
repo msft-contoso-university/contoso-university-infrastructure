@@ -21,7 +21,9 @@ param(
     [string] $AccessToken,
 
     [Parameter(Mandatory)]
-    [string] $PackageDirectory
+    [string] $PackageDirectory,
+
+    [switch] $Dev
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,12 +46,17 @@ if (-not $CollectionUri.IsAbsoluteUri -or $CollectionUri.Scheme -cne 'https') {
 }
 
 $collectionBase = $CollectionUri.AbsoluteUri.TrimEnd('/')
+if ($Dev -and ($collectionBase -cne 'https://dev.azure.com/contoso-uni' -or
+    $ProjectId -ne [guid]'cc42152b-659c-4559-abc5-0da15b8e02fd')) {
+    throw 'Dev provenance verification requires the authorized Azure DevOps project.'
+}
 $metadataUri = "$collectionBase/$ProjectId/_apis/build/builds/${BuildId}?api-version=7.1"
 $headers = @{
     Authorization = "Bearer $AccessToken"
     Accept = 'application/json'
 }
-$build = Invoke-RestMethod -Uri $metadataUri -Method Get -Headers $headers
+$build = Invoke-RestMethod -Uri $metadataUri -Method Get -Headers $headers `
+    -TimeoutSec 60 -MaximumRedirection 0 -Verbose:$false -Debug:$false
 if ($build.id -isnot [long] -or $build.definition.id -isnot [long] -or
     $build.sourceVersion -isnot [string] -or $build.status -isnot [string] -or
     $build.result -isnot [string] -or $build.sourceBranch -isnot [string]) {
@@ -64,6 +71,7 @@ $metadata = @{
     result = $build.result
     sourceBranch = $build.sourceBranch
 }
+if ($Dev) { $metadata.repository = $build.repository }
 $metadataPath = Join-Path ([System.IO.Path]::GetTempPath()) "release-build-$BuildId-$([guid]::NewGuid()).json"
 try {
     $metadata | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $metadataPath -Encoding utf8
@@ -73,7 +81,7 @@ try {
         -BuildId $BuildId `
         -Commit $build.sourceVersion `
         -BuildMetadataPath $metadataPath `
-        -PackageDirectory $PackageDirectory
+        -PackageDirectory $PackageDirectory -Dev:$Dev
 }
 finally {
     Remove-Item -LiteralPath $metadataPath -ErrorAction SilentlyContinue

@@ -8,6 +8,10 @@ parameters:
     displayName: Provision Dev infrastructure only (application release is separate)
     type: boolean
     default: false
+  - name: deployDev
+    displayName: Deploy exact verified Dev application candidates
+    type: boolean
+    default: false
   - name: frontendBuildId
     displayName: Exact successful frontend main build ID
     type: string
@@ -16,12 +20,19 @@ parameters:
     displayName: Exact successful backend main build ID
     type: string
     default: ''
+  - name: frontendClientId
+    displayName: Verified Dev frontend managed identity client ID (application deployment only)
+    type: string
+    default: ''
 
 pool:
   vmImage: windows-latest
 
 stages:
   - template: azure-pipelines.dev.yml
+    parameters:
+      provisionDev: ${{ parameters.provisionDev }}
+      deployDev: ${{ parameters.deployDev }}
   - ${{ if eq(parameters.provisionDev, true) }}:
       - template: azure-pipelines.provision-dev.yml
   - stage: VerifyReleaseInputs
@@ -93,7 +104,8 @@ stages:
                 & $verificationScript @check `
                   -CollectionUri $env:SYSTEM_COLLECTIONURI `
                   -ProjectId $env:SYSTEM_TEAMPROJECTID `
-                  -AccessToken $env:SYSTEM_ACCESSTOKEN
+                  -AccessToken $env:SYSTEM_ACCESSTOKEN `
+                  -Dev:($env:DEPLOY_DEV -eq 'True')
               }
               $results | ConvertTo-Json -Depth 5
             displayName: Verify both exact main builds and immutable package hashes
@@ -104,3 +116,10 @@ stages:
               SYSTEM_COLLECTIONURI: $(System.CollectionUri)
               SYSTEM_TEAMPROJECTID: $(System.TeamProjectId)
               SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+              DEPLOY_DEV: ${{ parameters.deployDev }}
+  - ${{ if eq(parameters.deployDev, true) }}:
+      - template: azure-pipelines.deploy-dev.yml
+        parameters:
+          frontendBuildId: ${{ parameters.frontendBuildId }}
+          backendBuildId: ${{ parameters.backendBuildId }}
+          frontendClientId: ${{ parameters.frontendClientId }}
