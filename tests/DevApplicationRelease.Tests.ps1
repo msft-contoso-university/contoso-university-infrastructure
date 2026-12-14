@@ -187,9 +187,7 @@ function Invoke-WebRequest {
             $t.Events.Add("sql-pna:$state")
             if ($state -ceq 'Disabled' -and $t.Failure -in @('cleanup', 'schema-and-cleanup')) { throw 'credential-marker-cleanup' }
             if ($state -ceq 'Enabled') {
-                Assert-True ($t.Rules.ContainsKey($t.Rule) -and
-                    $t.Rules[$t.Rule].properties.startIpAddress -ceq $t.Ip -and
-                    $t.Rules[$t.Rule].properties.endIpAddress -ceq $t.Ip) 'Exact runner rule exists before PNA opens'
+                Assert-True (-not $t.Rules.ContainsKey($t.Rule)) 'No firewall rule exists before PNA opens'
             }
             if (-not ($state -ceq 'Disabled' -and $t.Failure -eq 'cleanup-readback')) {
                 $t.Resources[$id].properties.publicNetworkAccess = $state
@@ -331,7 +329,7 @@ try {
         Assert-True (($output | ConvertTo-Json -Depth 10) -notmatch 'credential-marker|ConnectionStrings|Acceptance') 'No secrets or acceptance claims'
         $ordered = @($t.Events | Where-Object { $_ -match '^(preflight:|schema:|sql-verify$|sql-pna:|rule-|settings-put$|scm:)' })
         Assert-True (($ordered -join '|') -ceq (
-            'preflight:frontend|preflight:backend|rule-put|sql-pna:Enabled|' +
+            'preflight:frontend|preflight:backend|sql-pna:Enabled|rule-put|' +
             'schema:001-dev-baseline.sql|schema:002-dev-synthetic-records.sql|schema:003-dev-runtime-access.sql|' +
             'sql-verify|sql-pna:Disabled|rule-delete|settings-put|settings-put|' +
             'scm:app-contoso-university-api-dev-wus3|scm:app-contoso-university-web-dev-wus3')) 'Exact orchestration order'
