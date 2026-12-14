@@ -1,0 +1,3 @@
+# Hosted agents can exceed PSRule's default five-second timeout on nested Bicep templates.
+configuration:
+  AZURE_BICEP_FILE_EXPANSION_TIMEOUT: 60
