@@ -44,8 +44,8 @@ param(
     [string] $TenantId = '16b3c013-d300-468d-ac64-7eda0820b6d3',
     [ValidateSet('b6f10878-9f8a-4b3f-8bc5-3464cdd79c77')]
     [string] $SubscriptionId = 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77',
-    [ValidateSet('rg-contoso-university-dev-wus2')]
-    [string] $ResourceGroup = 'rg-contoso-university-dev-wus2',
+    [ValidateSet('rg-contoso-university-dev-wus3')]
+    [string] $ResourceGroup = 'rg-contoso-university-dev-wus3',
     [string] $AccessRestrictionsSnapshotPath,
     [ValidateRange(1, 12)][int] $MaxAttempts = 6,
     [ValidateRange(0, 30)][int] $RetryDelaySeconds = 5
@@ -62,9 +62,9 @@ $fields = @('ipSecurityRestrictions', 'ipSecurityRestrictionsDefaultAction',
     'scmIpSecurityRestrictionsUseMain')
 $temporarySqlRulePattern = '^ContosoHostedReleaseRunner-[1-9][0-9]*$'
 $scope = "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroup/providers"
-$apps = @('app-contoso-university-web-dev-wus2', 'app-contoso-university-api-dev-wus2') |
+$apps = @('app-contoso-university-web-dev-wus3', 'app-contoso-university-api-dev-wus3') |
     ForEach-Object { @{ Name = $_; Id = "$scope/Microsoft.Web/sites/$_"; Version = '2024-11-01' } }
-$sql = @{ Name = 'sql-contosouniversity-dev-wus2'; Id = "$scope/Microsoft.Sql/servers/sql-contosouniversity-dev-wus2"; Version = '2023-08-01' }
+$sql = @{ Name = 'sql-contosouniversity-dev-wus3'; Id = "$scope/Microsoft.Sql/servers/sql-contosouniversity-dev-wus3"; Version = '2023-08-01' }
 $targets = @($apps) + @($sql)
 $failures = [Collections.Generic.List[string]]::new()
 $closed = @{}

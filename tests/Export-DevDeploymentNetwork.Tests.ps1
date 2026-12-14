@@ -61,7 +61,7 @@ try {
             $text = Get-Content -LiteralPath $path -Raw
             $snapshot = $text | ConvertFrom-Json -AsHashtable
             if ($snapshot.Count -ne 2 -or $text.Contains('must-not-be-exported') -or
-                $snapshot['app-contoso-university-web-dev-wus2'].Count -ne 5) {
+                $snapshot['app-contoso-university-web-dev-wus3'].Count -ne 5) {
                 throw 'Snapshot did not preserve exactly the two required restriction sets.'
             }
         } elseif (-not $failure -or (Test-Path -LiteralPath $path)) {

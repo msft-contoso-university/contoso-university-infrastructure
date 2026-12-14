@@ -19,7 +19,7 @@ stages:
                 - task: AzureCLI@2
                   displayName: Validate, preview and provision the Dev resource group
                   inputs:
-                    azureSubscription: Contoso University Dev Azure
+                    azureSubscription: Contoso University Dev Azure West US 3
                     scriptType: pscore
                     scriptLocation: inlineScript
                     inlineScript: |

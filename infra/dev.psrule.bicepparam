@@ -1,5 +1,6 @@
 using 'dev.bicep'
 
+param location = 'westus3'
 param frontendLinuxFxVersion = 'DOTNETCORE|10.0'
 param apiLinuxFxVersion = 'DOTNETCORE|10.0'
 param sqlEntraAdminLogin = 'Example Release Identity'

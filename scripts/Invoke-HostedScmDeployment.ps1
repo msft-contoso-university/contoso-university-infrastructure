@@ -27,12 +27,12 @@ https://learn.microsoft.com/rest/api/appservice/web-apps/update-configuration?vi
 https://github.com/projectkudu/kudu/wiki/Deploying-from-a-zip-file-or-url
 https://github.com/projectkudu/kudu/wiki/REST-API#deployment
 .EXAMPLE
-pwsh -NoProfile -File scripts\Invoke-HostedScmDeployment.ps1 -AppName app-contoso-university-web-dev-wus2 -ZipPath artifacts\web.zip -RunnerIpv4 20.30.40.50
+pwsh -NoProfile -File scripts\Invoke-HostedScmDeployment.ps1 -AppName app-contoso-university-web-dev-wus3 -ZipPath artifacts\web.zip -RunnerIpv4 20.30.40.50
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('app-contoso-university-web-dev-wus2', 'app-contoso-university-api-dev-wus2')]
+    [ValidateSet('app-contoso-university-web-dev-wus3', 'app-contoso-university-api-dev-wus3')]
     [string] $AppName,
     [Parameter(Mandatory)][string] $ZipPath,
     [Parameter(Mandatory)][string] $RunnerIpv4,
@@ -45,7 +45,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $subscription = 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77'
 $tenant = '16b3c013-d300-468d-ac64-7eda0820b6d3'
-$group = 'rg-contoso-university-dev-wus2'
+$group = 'rg-contoso-university-dev-wus3'
 $siteUrl = "https://management.azure.com/subscriptions/$subscription/resourceGroups/$group/providers/Microsoft.Web/sites/$AppName"
 $version = '?api-version=2024-11-01'
 $fields = @('ipSecurityRestrictions', 'ipSecurityRestrictionsDefaultAction',

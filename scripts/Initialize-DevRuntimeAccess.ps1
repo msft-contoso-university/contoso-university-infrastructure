@@ -112,10 +112,10 @@ function Get-RuntimeApiAssignments {
 
 $tenantId = '16b3c013-d300-468d-ac64-7eda0820b6d3'
 $subscriptionId = 'b6f10878-9f8a-4b3f-8bc5-3464cdd79c77'
-$resourceGroupId = "/subscriptions/$subscriptionId/resourceGroups/rg-contoso-university-dev-wus2"
-$frontendId = "$resourceGroupId/providers/Microsoft.Web/sites/app-contoso-university-web-dev-wus2"
+$resourceGroupId = "/subscriptions/$subscriptionId/resourceGroups/rg-contoso-university-dev-wus3"
+$frontendId = "$resourceGroupId/providers/Microsoft.Web/sites/app-contoso-university-web-dev-wus3"
 $identityId = "$resourceGroupId/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-contoso-university-api-dev"
-$insightsId = "$resourceGroupId/providers/Microsoft.Insights/components/appi-contoso-university-dev-wus2"
+$insightsId = "$resourceGroupId/providers/Microsoft.Insights/components/appi-contoso-university-dev-wus3"
 $metricsRoleId = '3913510d-42f4-4e42-8a64-420c390055eb'
 $roleDefinitionId = "/subscriptions/$subscriptionId/providers/Microsoft.Authorization/roleDefinitions/$metricsRoleId"
 $apiPrincipalId = '7bce2f8c-fcfe-44aa-9c2a-17d17207c7db'

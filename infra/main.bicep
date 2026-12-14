@@ -1,10 +1,10 @@
 targetScope = 'subscription'
 
 @description('Azure region for the Contoso University Dev environment.')
-param location string = 'westus2'
+param location string = 'westus3'
 
 @description('Dedicated resource group for the Contoso University Dev environment.')
-param resourceGroupName string = 'rg-contoso-university-dev-wus2'
+param resourceGroupName string = 'rg-contoso-university-dev-wus3'
 
 @description('Runtime stack values must be supplied only after support for the selected .NET version is verified.')
 param frontendLinuxFxVersion string

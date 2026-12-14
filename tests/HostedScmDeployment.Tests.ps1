@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $deploymentScript = Join-Path $PSScriptRoot '..\scripts\Invoke-HostedScmDeployment.ps1'
-$app = 'app-contoso-university-web-dev-wus2'
+$app = 'app-contoso-university-web-dev-wus3'
 $scm = "$app.scm.azurewebsites.net"
 $global:hostedScmTest = @{ passed = 0 }
 
@@ -224,7 +224,7 @@ try {
     }
     Test-Case 'unauthorized application rejected before Azure calls' {
         $failed = $false
-        try { Invoke-Fixture -AppName 'app-contoso-university-web-prod-wus2' | Out-Null } catch { $failed = $true }
+        try { Invoke-Fixture -AppName 'app-contoso-university-web-prod-wus3' | Out-Null } catch { $failed = $true }
         Assert-True ($failed -and $global:hostedScmTest.events.Count -eq 0) 'App allowlist enforced'
     }
     Write-Output "Passed $($global:hostedScmTest.passed) deterministic hosted SCM tests; no Azure calls."

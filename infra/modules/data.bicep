@@ -19,7 +19,7 @@ param logAnalyticsWorkspaceId string
 param sqlAlertEmailAddresses array
 
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
-  name: 'sql-contosouniversity-dev-wus2'
+  name: 'sql-contosouniversity-dev-wus3'
   location: location
   properties: {
     administrators: {
@@ -153,7 +153,7 @@ resource sqlDatabaseSecurityAlertPolicy 'Microsoft.Sql/servers/databases/securit
 }
 
 resource keyVault 'Microsoft.KeyVault/vaults@2024-11-01' = {
-  name: 'kv-contosouni-dev-wus2'
+  name: 'kv-contosouni-dev-wus3'
   location: location
   properties: {
     tenantId: subscription().tenantId

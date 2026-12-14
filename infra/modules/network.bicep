@@ -14,7 +14,7 @@ var privateEndpointPorts = [
 ]
 
 resource appServiceIntegrationNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01' = {
-  name: 'nsg-appservice-integration-contoso-university-dev-wus2'
+  name: 'nsg-appservice-integration-contoso-university-dev-wus3'
   location: resourceGroup().location
   tags: tags
   properties: {
@@ -51,7 +51,7 @@ resource appServiceIntegrationNsg 'Microsoft.Network/networkSecurityGroups@2024-
 }
 
 resource privateEndpointNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01' = {
-  name: 'nsg-private-endpoints-contoso-university-dev-wus2'
+  name: 'nsg-private-endpoints-contoso-university-dev-wus3'
   location: resourceGroup().location
   tags: tags
   properties: {
@@ -101,7 +101,7 @@ resource privateEndpointNsg 'Microsoft.Network/networkSecurityGroups@2024-07-01'
 }
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2024-07-01' = {
-  name: 'vnet-contoso-university-dev-wus2'
+  name: 'vnet-contoso-university-dev-wus3'
   location: resourceGroup().location
   tags: tags
   properties: {
