@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $subject = Join-Path $PSScriptRoot '../scripts/Invoke-DevInfrastructure.ps1'
+$parameters = Join-Path $PSScriptRoot '../infra/dev.bicepparam'
 $names = 'BUILD_SOURCEBRANCH', 'SYSTEM_DEFINITIONID', 'BUILD_BUILDID', 'CONTOSO_DEV_RELEASE_PRINCIPAL_ID'
 $saved = @{}
 foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
@@ -62,6 +63,10 @@ function az {
 }
 
 try {
+    $parameterText = Get-Content -Raw $parameters
+    Assert-ProvisionTest ($parameterText -match '(?m)^param appServicePlanZoneRedundant = false$') 'Dev App Service plan must be non-zone-redundant'
+    Assert-ProvisionTest ($parameterText -match '(?m)^param sqlDatabaseZoneRedundant = false$') 'Dev SQL database must be non-zone-redundant'
+
     $env:BUILD_SOURCEBRANCH = 'refs/heads/main'
     $env:SYSTEM_DEFINITIONID = '7'
     $env:BUILD_BUILDID = '42'
