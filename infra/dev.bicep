@@ -89,7 +89,7 @@ module data 'modules/data.bicep' = {
     sqlEntraAdminPrincipalType: 'Application'
     logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
     sqlAlertEmailAddresses: sqlAlertEmailAddresses
-    sqlDatabaseServerless: true
+    sqlDatabaseSkuName: 'P1'
   }
 }
 

@@ -34,8 +34,13 @@ if origin_id not in route.get("dependsOn", []) or origin["properties"]["enabledS
 data = only(resources, "Microsoft.Resources/deployments", "contosoUniversityData")
 data_properties = data["properties"]
 database = only(data_properties["template"]["resources"], "Microsoft.Sql/servers/databases")
-if data_properties["parameters"].get("sqlDatabaseServerless", {}).get("value") is not True:
-    raise SystemExit("Dev SQL must explicitly opt in to the serverless candidate.")
+sku_name = "sqlDatabaseSkuName"
+if data_properties["parameters"].get(sku_name, {}).get("value") != "P1":
+    raise SystemExit("Dev SQL must explicitly select Premium P1.")
+if database["sku"].get("name") != f"[parameters('{sku_name}')]":
+    raise SystemExit("Dev SQL database must use the selected SKU.")
+if data_properties["template"]["parameters"][sku_name].get("defaultValue") != "GP_Gen5_2":
+    raise SystemExit("Shared SQL default must remain provisioned General Purpose.")
 if database["properties"].get("zoneRedundant") is not True:
     raise SystemExit("Dev SQL fallback must preserve zone redundancy.")
 

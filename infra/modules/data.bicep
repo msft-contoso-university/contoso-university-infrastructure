@@ -17,7 +17,13 @@ param sqlEntraAdminObjectId string
 param sqlEntraAdminPrincipalType string = 'Group'
 param logAnalyticsWorkspaceId string
 param sqlAlertEmailAddresses array
-param sqlDatabaseServerless bool = false
+@allowed([
+  'GP_Gen5_2'
+  'P1'
+])
+param sqlDatabaseSkuName string = 'GP_Gen5_2'
+
+var usePremiumSql = sqlDatabaseSkuName == 'P1'
 
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
   name: 'sql-contosouniversity-dev-wus3'
@@ -112,16 +118,14 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   name: 'sqldb-university-dev'
   location: location
   sku: {
-    name: sqlDatabaseServerless ? 'GP_S_Gen5' : 'GP_Gen5_2'
-    tier: 'GeneralPurpose'
-    family: 'Gen5'
-    capacity: 2
+    name: sqlDatabaseSkuName
+    tier: usePremiumSql ? 'Premium' : 'GeneralPurpose'
+    family: usePremiumSql ? null : 'Gen5'
+    capacity: usePremiumSql ? 125 : 2
   }
   properties: {
     maxSizeBytes: 2147483648
     zoneRedundant: true
-    minCapacity: sqlDatabaseServerless ? 1 : null
-    autoPauseDelay: sqlDatabaseServerless ? -1 : null
   }
   tags: tags
 }

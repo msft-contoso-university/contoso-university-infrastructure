@@ -100,11 +100,12 @@ acceptance additionally requires Front Door private-origin approval, real
 UI-to-API-to-SQL requests, negative authorization tests, restricted ingress
 readback and correlated telemetry. Production requires separate authorization.
 
-The dedicated Dev entry point uses zone-redundant General Purpose serverless
-SQL (1-2 vCores, auto-pause off). The shared data-module default remains
-zone-redundant provisioned General Purpose. Read back the live SKU and zones
-after apply. Front Door creates the route only after its private origin exists;
-the deployment does not approve the managed private endpoint.
+The dedicated Dev entry point selects zone-redundant Premium P1 (125 DTUs,
+2 GiB) after Azure refused both zonal General Purpose configurations at
+allocation. The shared data-module default remains zone-redundant provisioned
+General Purpose. Provider validation does not reserve capacity; read back the
+live SKU and zones after apply. Front Door creates the route only after its
+private origin exists; the deployment does not approve the managed endpoint.
 
 ## Development infrastructure review
 
