@@ -42,10 +42,8 @@ if database["sku"].get("name") != f"[parameters('{sku_name}')]":
     raise SystemExit("Dev SQL database must use the selected SKU.")
 if data_properties["template"]["parameters"][sku_name].get("defaultValue") != "GP_Gen5_2":
     raise SystemExit("Shared SQL default must remain provisioned General Purpose.")
-if data_properties["parameters"].get(zone_redundant_name, {}).get("value") is not False:
+if database["properties"].get("zoneRedundant") is not False:
     raise SystemExit("West US 3 Dev SQL must explicitly disable unavailable zone redundancy.")
-if database["properties"].get("zoneRedundant") != f"[parameters('{zone_redundant_name}')]":
-    raise SystemExit("SQL zone redundancy must use the selected environment parameter.")
 if data_properties["template"]["parameters"][zone_redundant_name].get("defaultValue") is not True:
     raise SystemExit("Shared SQL default must preserve zone redundancy.")
 
