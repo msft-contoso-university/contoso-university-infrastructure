@@ -204,9 +204,9 @@ function Invoke-WebRequest {
                 StatusCode = 202
                 Content = '{"operation":"UpsertLogicalServer"}'
                 Headers = @{ 'Azure-AsyncOperation' =
-                    $(if ($t.Failure -eq 'operation-url') { 'https://example.com/operation' } else {
-                        "https://management.azure.com$($t.Root)/providers/Microsoft.Sql/locations/westus3/serverAzureAsyncOperation/fixture?api-version=2023-08-01"
-                    }) }
+                    @($(if ($t.Failure -eq 'operation-url') { 'https://example.com/operation' } else {
+                            "https://management.azure.com$($t.Root)/providers/Microsoft.Sql/locations/westus3/serverAzureAsyncOperation/fixture?api-version=2023-08-01"
+                        })) }
             }
         }
         elseif ($id -ceq "$($t.Sql)/firewallRules/$($t.Rule)") {
