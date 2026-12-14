@@ -75,7 +75,11 @@ function Invoke-DevArm {
         throw "ARM operation returned HTTP $([int]$response.StatusCode)."
     }
     if ([int]$response.StatusCode -eq 202) {
-        $operationUrl = [string](@($response.Headers['Azure-AsyncOperation'])[0])
+        $operationValues = $null
+        if (-not $response.Headers.TryGetValues('Azure-AsyncOperation', [ref]$operationValues)) {
+            throw 'ARM operation URL missing.'
+        }
+        $operationUrl = [string](@($operationValues)[0])
         $operationUri = $null
         if (-not [uri]::TryCreate($operationUrl, [UriKind]::Absolute, [ref]$operationUri) -or
             $operationUri.Scheme -cne 'https' -or $operationUri.Host -cne 'management.azure.com' -or
